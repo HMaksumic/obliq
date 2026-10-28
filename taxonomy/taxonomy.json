@@ -1,0 +1,971 @@
+{
+ "families": [
+  {
+   "family": "Invariants and monovariants",
+   "meta_programs": [
+    {
+     "name": "Conserved invariant obstruction",
+     "definition": "Find a quantity, such as a residue, a sum, or a parity, that every allowed move leaves unchanged. Then show that the start and the target have different values of it, or use it to describe exactly which states are reachable."
+    },
+    {
+     "name": "Coloring invariant for tilings and boards",
+     "definition": "Color the board (checkerboard, mod-k diagonals, or weighted cells) so that each tile or move covers a fixed color pattern. A count mismatch then rules out the tiling or move sequence."
+    },
+    {
+     "name": "Strictly decreasing monovariant for termination",
+     "definition": "Define a nonnegative integer quantity, such as an inversion count or a sum of weights, that strictly decreases with every operation. This shows the process must terminate."
+    },
+    {
+     "name": "Potential function with bounded change per step",
+     "definition": "Find a potential that a single move can change by at most a fixed amount, for example a cycle-length count reduced by at most 1 per 3-cycle. Dividing the total change needed by this maximum gives a lower bound on the number of moves, and an explicit sequence of moves shows the bound is attained."
+    },
+    {
+     "name": "Almost-invariant with summable drift",
+     "definition": "Track a combination of the state variables that is nearly conserved, changing only by a small or sign-definite amount each step. Use it to prove convergence or to extract the rate of a recursive or dynamical process."
+    }
+   ]
+  },
+  {
+   "family": "Extremal principle and descent",
+   "meta_programs": [
+    {
+     "name": "Choose an extremal configuration",
+     "definition": "Pick the object that minimizes or maximizes some quantity, such as the smallest distance, the longest path, a max-cut partition, or the largest element. Show that it must have the desired property, since otherwise a strictly better object would exist."
+    },
+    {
+     "name": "Infinite descent from a minimal solution",
+     "definition": "Assume an integer or combinatorial solution exists and take a minimal one. Then build a strictly smaller solution, which is a contradiction."
+    },
+    {
+     "name": "Vieta jumping",
+     "definition": "Treat the Diophantine equation as a quadratic in one variable. Replace one root by the other root given by Vieta's formulas to move to a smaller solution, and analyze the minimal base case."
+    },
+    {
+     "name": "Maximal object via Zorn or Noetherianity",
+     "definition": "Take a maximal element of a family (an ideal, a filter, a chain, or the non-principal ideals) using Zorn's lemma or the ascending chain condition. Show that maximality forces a structural property, or produces a contradiction."
+    },
+    {
+     "name": "Extremal point of a continuous functional",
+     "definition": "Use compactness to get a minimizer or maximizer of a continuous function, such as a displacement, a distance, or a sum. Show that if the minimum value were not the claimed one, a perturbation would improve it."
+    }
+   ]
+  },
+  {
+   "family": "Double counting and combinatorial interpretation",
+   "meta_programs": [
+    {
+     "name": "Count one set two ways",
+     "definition": "Count incidences, pairs, or weighted memberships once by rows and once by columns, or by elements and by sets. Equating the two counts gives an identity or an inequality."
+    },
+    {
+     "name": "Interpret both sides as counting the same objects",
+     "definition": "Read an algebraic or binomial identity as counting a single family, such as lattice paths, trees, permutations, tilings, or compositions, in two different ways."
+    },
+    {
+     "name": "Explicit bijection or injection",
+     "definition": "Build an explicit map, such as a Pr\u00fcfer code, a gap or composition encoding, a necklace, or an inversion table, between the family in question and a family that is easier to count. Prove the map is invertible, or injective for an inequality."
+    },
+    {
+     "name": "Sign-reversing involution and signed counts",
+     "definition": "Weight objects by (-1) raised to some statistic. Cancel most of them in pairs with a sign-reversing involution, or with a decomposition recursion, so that only a small fixed set survives."
+    },
+    {
+     "name": "Show both counts obey the same recurrence",
+     "definition": "Prove that two counting sequences satisfy the same recursion with the same initial values, usually by removing a first or largest element. This shows they are equal without a direct bijection."
+    }
+   ]
+  },
+  {
+   "family": "Enumeration techniques",
+   "meta_programs": [
+    {
+     "name": "Inclusion\u2013exclusion over bad events",
+     "definition": "Define bad events, such as fixed points, violated bounds, or forbidden edges. Compute the sizes of their intersections, which usually depend only on how many events are involved, and sum with alternating signs."
+    },
+    {
+     "name": "Complementary counting",
+     "definition": "Count the complement of the target set, or an easier superset minus the exceptions, instead of the set itself."
+    },
+    {
+     "name": "Stars and bars and gap encodings",
+     "definition": "Encode the objects as nonnegative integer solutions or as gaps between marked positions, for example removing a chair after each seated person. Then count with binomial coefficients."
+    },
+    {
+     "name": "Burnside and orbit counting",
+     "definition": "Count objects up to symmetry by averaging the number of fixed points of each group element, or use orbit-stabilizer to get class sizes."
+    },
+    {
+     "name": "Transfer matrix and finite-state decomposition",
+     "definition": "Build the objects column by column, or letter by letter, through a finite set of states. The count becomes a matrix power or trace, which gives a linear recurrence or a rational generating function."
+    },
+    {
+     "name": "Insertion or removal of the largest element",
+     "definition": "Obtain a recurrence by tracking where the maximal element n, the last cycle, or the first entry sits, and how removing it reduces the object to a smaller instance."
+    }
+   ]
+  },
+  {
+   "family": "Generating functions",
+   "meta_programs": [
+    {
+     "name": "Product generating function for independent choices",
+     "definition": "Write the count as the coefficient of a product of geometric or binomial factors, one factor per independent choice, such as partitions, coins, or multisets. Then manipulate the product."
+    },
+    {
+     "name": "Coefficient extraction to collapse binomial sums",
+     "definition": "Write each binomial or multinomial term as a coefficient [x^k] of a power series. Then the sum collapses through the binomial theorem, Vandermonde's identity, or a geometric series."
+    },
+    {
+     "name": "Recurrence or convolution becomes a functional or differential equation",
+     "definition": "Turn a convolution-type or polynomial-coefficient recurrence into an algebraic or differential equation for the generating function. Solve it explicitly and read off the coefficients."
+    },
+    {
+     "name": "Lagrange inversion and the tree function",
+     "definition": "Recognize a series defined implicitly (T = x e^T, a Catalan-type equation, or a compositional inverse). Extract coefficients with Lagrange inversion."
+    },
+    {
+     "name": "q-series and partition product identities",
+     "definition": "Express the sum as a q-series. Apply the Jacobi triple product, Euler's pentagonal theorem, q-binomial identities, or eta-function transformations."
+    },
+    {
+     "name": "Exponential formula and cycle index",
+     "definition": "Use exponential generating functions for labeled structures built from components, such as set partitions, permutations by cycle type, or strong components. Products or exponentials of the component generating functions then give the totals."
+    },
+    {
+     "name": "Asymptotics from singularities",
+     "definition": "Get exponential growth rates or limits of ratios from the location of the dominant pole or singularity of the generating function, that is, from its radius of convergence."
+    }
+   ]
+  },
+  {
+   "family": "Roots of unity and Fourier methods",
+   "meta_programs": [
+    {
+     "name": "Roots-of-unity filter",
+     "definition": "Isolate the terms whose index lies in a fixed residue class by averaging the generating function over the m-th roots of unity."
+    },
+    {
+     "name": "Parseval and Plancherel evaluation",
+     "definition": "Recognize a function as a Fourier transform or series, such as sinc as the transform of an indicator. Evaluate the integral or sum of squares through Parseval's identity."
+    },
+    {
+     "name": "Fourier expansion and orthogonality",
+     "definition": "Expand the integrand or summand in exponentials or a Fourier series. Orthogonality then kills all but a few terms, typically the constant term."
+    },
+    {
+     "name": "Arithmetic of cyclotomic integers",
+     "definition": "Recast trigonometric or algebraic values as elements of a cyclotomic field. Then use norms, units, Galois conjugates, or divisibility of expressions like 1\u2212\u03b6 to decide rationality, integrality, or impossibility."
+    },
+    {
+     "name": "Circulant diagonalization",
+     "definition": "Diagonalize a cyclic or shift-invariant linear map by the discrete Fourier transform. Then analyze each frequency mode separately."
+    }
+   ]
+  },
+  {
+   "family": "Telescoping and finite differences",
+   "meta_programs": [
+    {
+     "name": "Partial fractions telescoping",
+     "definition": "Split the summand by partial fractions, or into a difference f(k+1)\u2212f(k), so that the partial sums collapse to boundary terms."
+    },
+    {
+     "name": "Telescoping products",
+     "definition": "Write each factor as a ratio g(k+1)/g(k), for example via a factorization of the general term, so that the partial products collapse."
+    },
+    {
+     "name": "Angle-difference telescoping",
+     "definition": "Express each term as a difference of arctangents, of coth or csch values, or as the angle between consecutive vectors, using an addition formula. Then telescope."
+    },
+    {
+     "name": "Abel summation (summation by parts)",
+     "definition": "Move differences from one factor to the other, through partial sums or tails, to turn the series into one with simpler or monotone terms. This is used for convergence, for evaluation, or to reduce to a known sum."
+    },
+    {
+     "name": "Finite difference annihilation",
+     "definition": "Recognize an alternating binomial sum as an n-th finite difference. Use the fact that the n-th difference of a polynomial of degree less than n vanishes, or equals its leading coefficient times n! when the degree is exactly n."
+    }
+   ]
+  },
+  {
+   "family": "Integral representations and special-function evaluation",
+   "meta_programs": [
+    {
+     "name": "Replace terms by integrals and swap",
+     "definition": "Write a reciprocal or a binomial-type factor as an integral, such as 1/k = \u222bt^{k\u22121}dt or a Beta integral for 1/C(n,k). Interchange the sum and the integral, and evaluate the resulting closed form."
+    },
+    {
+     "name": "Reduce to Beta and Gamma functions",
+     "definition": "Substitute to turn the integral or product into Beta or Gamma functions. Finish with the reflection formula, the duplication formula, or the functional equation."
+    },
+    {
+     "name": "Differentiation under the integral sign",
+     "definition": "Insert or identify a parameter and differentiate with respect to it, so that the integrand becomes elementary. Then integrate back in the parameter."
+    },
+    {
+     "name": "Frullani-type integrals",
+     "definition": "Recognize the integrand as a difference of the same function at two scales divided by x. This gives a logarithm of the ratio of the scales."
+    },
+    {
+     "name": "Symmetry substitution in integrals",
+     "definition": "Apply an involution such as x\u21921/x, x\u2192\u03c0/2\u2212x, x\u2192a+b\u2212x, or x\u2192\u2212x that maps the integral to a related one. Then average or add the two forms to cancel an awkward factor."
+    },
+    {
+     "name": "Series expansion to zeta and polylogarithm values",
+     "definition": "Expand a logarithm or a rational function in a power series, integrate term by term, and identify the resulting Euler sums with values of zeta, Catalan's constant, or polylogarithms."
+    },
+    {
+     "name": "Infinite product formulas",
+     "definition": "Factor the general term over the complex numbers and evaluate the infinite product through the Weierstrass or Euler products for sine, cosine, or Gamma."
+    }
+   ]
+  },
+  {
+   "family": "Asymptotic analysis",
+   "meta_programs": [
+    {
+     "name": "Logarithm and second-order expansion",
+     "definition": "Take logarithms of a product or power and expand to the needed order, using Stirling's formula or the harmonic number expansion. Extract the limit from the leading correction, for example (1+a_n)^n \u2192 exp(lim n\u00b7a_n)."
+    },
+    {
+     "name": "Riemann sum recognition",
+     "definition": "Rescale a sum so that it becomes a Riemann sum for a fixed integral. Control the error, including at singular endpoints."
+    },
+    {
+     "name": "Laplace method and concentration",
+     "definition": "Locate where the integrand or summand concentrates, such as the maximum of x^n, the center of a binomial, or a nearly singular point. Rescale around that point to compute the limit or leading term."
+    },
+    {
+     "name": "Compare a recursion with an ODE",
+     "definition": "Treat x_{n+1} \u2212 x_n = g(x_n) as an Euler step for x' = g(x). Apply the substitution that makes it a near-arithmetic progression, such as 1/x, x^k, or e^x, and finish with Ces\u00e0ro or Stolz to get the asymptotics."
+    },
+    {
+     "name": "Block and condensation decomposition",
+     "definition": "Group terms into blocks, dyadic or by the value of a floor function. Compare block sums to decide convergence, an alternating structure, or a growth rate."
+    },
+    {
+     "name": "Sum-versus-integral error formulas",
+     "definition": "Use Euler\u2013Maclaurin, Abel\u2013Plana, or Poisson summation to compare a sum with an integral and to identify the oscillating or correction terms."
+    }
+   ]
+  },
+  {
+   "family": "Classical inequality tools",
+   "meta_programs": [
+    {
+     "name": "Termwise or weighted AM\u2013GM",
+     "definition": "Apply AM\u2013GM, possibly weighted, to each factor or term with weights chosen so that the exponents match the target, then add or multiply."
+    },
+    {
+     "name": "Cauchy\u2013Schwarz and QM-type bounds",
+     "definition": "Apply Cauchy\u2013Schwarz, in Engel form or with a chosen weight, to remove square roots or to bound a sum by a product of simpler sums."
+    },
+    {
+     "name": "H\u00f6lder, Minkowski, and Young",
+     "definition": "Apply H\u00f6lder, Minkowski, or Young inequalities with exponents tuned to the homogeneity of the target."
+    },
+    {
+     "name": "Kernel representation plus Cauchy\u2013Schwarz",
+     "definition": "Integrate by parts, or use Taylor's formula with integral remainder, to write a functional as \u222b f^{(k)}\u00b7K. Apply Cauchy\u2013Schwarz or H\u00f6lder against the explicit kernel K to get the sharp constant."
+    },
+    {
+     "name": "Bessel inequality and orthogonal projection",
+     "definition": "Project onto an orthogonal family, or onto the span of a few functions, and use Bessel's inequality or the minimal-norm property of orthogonal projection."
+    },
+    {
+     "name": "Elementary one-variable bounds",
+     "definition": "Reduce the claim to a classical scalar bound, such as ln x \u2264 x\u22121, Bernoulli's inequality, or tan x > x, and apply it termwise."
+    }
+   ]
+  },
+  {
+   "family": "Convexity methods",
+   "meta_programs": [
+    {
+     "name": "Jensen's inequality",
+     "definition": "Identify a convex or concave function, possibly after taking logarithms or substituting, and apply Jensen's inequality with suitable weights."
+    },
+    {
+     "name": "Tangent-line trick",
+     "definition": "Bound each term by the tangent line, or a linear function, that is exact at the equality case. Summing then gives the result under a linear constraint."
+    },
+    {
+     "name": "Smoothing, mixing variables, and extreme points",
+     "definition": "Show the expression moves monotonically when variables are pushed together or to the boundary, or that a convex functional is extremized at extreme points. This reduces to equal-variable or degenerate configurations."
+    },
+    {
+     "name": "Majorization, Schur, and Karamata",
+     "definition": "Compare vectors by majorization and use Schur-convexity or Karamata's inequality."
+    },
+    {
+     "name": "Convexity in a parameter",
+     "definition": "Show that a quantity is convex or monotone as a function of an exponent or parameter, for example ln \u03a3x_i^t or a power mean. Then compare values or chord slopes."
+    },
+    {
+     "name": "Rearrangement and Chebyshev",
+     "definition": "Use similarly or oppositely ordered sequences, through the rearrangement inequality or Chebyshev's sum inequality, to compare sums or integrals."
+    }
+   ]
+  },
+  {
+   "family": "Reparametrization reductions for inequalities",
+   "meta_programs": [
+    {
+     "name": "Ravi substitution",
+     "definition": "Replace the sides of a triangle by tangent lengths x, y, z > 0 so that the triangle condition becomes positivity. Prove the resulting symmetric inequality."
+    },
+    {
+     "name": "pqr and symmetric-function reduction",
+     "definition": "Express a symmetric inequality in terms of p = \u03a3a, q = \u03a3ab, r = abc. Reduce it to a monotone or one-variable statement using known bounds among p, q, r."
+    },
+    {
+     "name": "Reduce to R, r, s and standard triangle bounds",
+     "definition": "Rewrite all triangle quantities in terms of the circumradius, the inradius, and the semiperimeter. Finish with Euler, Gerretsen, or Blundon inequalities."
+    },
+    {
+     "name": "Trigonometric reduction of triangle quantities",
+     "definition": "Express lengths through angles or half-angles using the law of sines and standard identities, such as cos A + cos B + cos C = 1 + r/R. Reduce to a trigonometric inequality."
+    },
+    {
+     "name": "Trigonometric substitution for algebraic constraints",
+     "definition": "Turn a constraint such as x+y+z = xyz or ab+bc+ca = 1 into angle conditions by substituting tangents, sines, or cosines."
+    },
+    {
+     "name": "Homogenize, normalize, then SOS or Muirhead",
+     "definition": "Use the constraint to homogenize or normalize, expand, and prove the polynomial inequality by sum of squares, Schur, or Muirhead."
+    }
+   ]
+  },
+  {
+   "family": "Coordinate methods in geometry",
+   "meta_programs": [
+    {
+     "name": "Complex numbers",
+     "definition": "Place the configuration in the complex plane, often with a unit circumcircle or a rotation by a root of unity. Turn the geometric conditions into algebraic identities."
+    },
+    {
+     "name": "Vectors with a well-chosen origin",
+     "definition": "Put the origin at the circumcenter, centroid, or orthocenter so that key points have simple vector formulas, for example H = A+B+C. Compute with dot products."
+    },
+    {
+     "name": "Barycentric or areal coordinates",
+     "definition": "Express points and lines in barycentric coordinates. Concurrency and ratio conditions then become determinant or product conditions."
+    },
+    {
+     "name": "Adapted Cartesian coordinates",
+     "definition": "Choose axes aligned with the symmetry of the problem, for example a side on the x-axis or the incenter at a convenient point. Verify the claim by direct computation."
+    },
+    {
+     "name": "Affine or projective normalization",
+     "definition": "Apply an affine map, for example to an equilateral triangle or a circle, or a projective map sending a line to infinity, which preserves the relevant incidences. Then solve the simpler normalized case."
+    }
+   ]
+  },
+  {
+   "family": "Synthetic transformations and classical theorems",
+   "meta_programs": [
+    {
+     "name": "Inversion about a key point",
+     "definition": "Invert about a tangency or intersection point so that circles become lines and tangency chains become parallel or simple configurations."
+    },
+    {
+     "name": "Similarity, rotation, and homothety",
+     "definition": "Find a rotation, a homothety, or a spiral similarity that maps one part of the figure onto another, and read off lengths and angles from it."
+    },
+    {
+     "name": "Reflection and unfolding",
+     "definition": "Reflect the figure or unfold the path, as for billiards, bishop moves, or the shortest path on a surface, so that a broken path becomes a straight line."
+    },
+    {
+     "name": "Power of a point, radical axes, and polarity",
+     "definition": "Use the power of a point, radical axes or centers, and pole\u2013polar duality to prove concurrency, collinearity, or concyclicity."
+    },
+    {
+     "name": "Angle chasing with cyclic quadrilaterals",
+     "definition": "Identify cyclic quadrilaterals, right angles subtending diameters, and equal inscribed angles. Chase angles to the conclusion."
+    },
+    {
+     "name": "Classical concurrence and collinearity theorems",
+     "definition": "Apply Ceva or trigonometric Ceva, Menelaus, Pascal, Brianchon, Desargues, Ptolemy, or similar theorems to the configuration."
+    }
+   ]
+  },
+  {
+   "family": "Number theory: valuations and congruences",
+   "meta_programs": [
+    {
+     "name": "p-adic valuation comparison",
+     "definition": "Compare prime exponents on both sides using Legendre's formula, Kummer's carry count, or lifting the exponent. This rules out divisibility or forces equality."
+    },
+    {
+     "name": "Modular obstruction",
+     "definition": "Reduce the equation modulo a well-chosen small modulus, or a prime power, where some side can never take the required residue."
+    },
+    {
+     "name": "Multiplicative order arguments",
+     "definition": "Use Fermat or Euler together with the order of an element modulo p, which divides p\u22121 and the given exponent. This constrains the primes or exponents."
+    },
+    {
+     "name": "Classical congruences modulo p",
+     "definition": "Evaluate a sum or product modulo p or p^2 using Wilson, Lucas, Wolstenholme, harmonic sums, Fermat quotients, or binomial reductions such as C(2k,k) \u2261 (\u22124)^k\u00b7C((p\u22121)/2,k)."
+    },
+    {
+     "name": "Chinese remainder splitting",
+     "definition": "Split a modular condition into prime-power components by CRT, treat each one separately, and recombine."
+    }
+   ]
+  },
+  {
+   "family": "Number theory: factorization and Diophantine methods",
+   "meta_programs": [
+    {
+     "name": "Factor and exploit coprimality",
+     "definition": "Factor the expression, for example by Simon's trick or algebraic factorization. Show the factors are nearly coprime, so each must be a power or a divisor of a fixed number."
+    },
+    {
+     "name": "Factor in a ring of integers",
+     "definition": "Factor in Z[i], Z[\u03c9], Z[\u221a\u22122], or a similar unique factorization domain, where unique factorization and units pin down the solutions."
+    },
+    {
+     "name": "Reduce to a Pell equation",
+     "definition": "Transform the condition into X\u00b2 \u2212 dY\u00b2 = c and use the infinite solution structure coming from powers of the fundamental unit."
+    },
+    {
+     "name": "Squeeze between consecutive powers",
+     "definition": "Show the expression lies strictly between two consecutive squares or powers for all but finitely many cases, then check the rest."
+    },
+    {
+     "name": "Bounded quotient and finite check",
+     "definition": "Use size estimates to show an integer quotient or a variable is bounded, reducing the problem to a finite case analysis."
+    },
+    {
+     "name": "Rational parametrization and rational points",
+     "definition": "Parametrize solutions, for example Pythagorean triples or a conic through a rational point, or use the chord-tangent construction on an elliptic curve to produce infinitely many points."
+    },
+    {
+     "name": "Reduce to Fermat-type descent",
+     "definition": "Transform the problem into x\u2074 \u00b1 y\u2074 = z\u00b2, x\u00b3 + y\u00b3 = z\u00b3, or a similar equation known to have no nontrivial solutions."
+    }
+   ]
+  },
+  {
+   "family": "Arithmetic functions and analytic number theory",
+   "meta_programs": [
+    {
+     "name": "Reduce to prime powers by multiplicativity",
+     "definition": "Show the function or identity is multiplicative and verify it on prime powers."
+    },
+    {
+     "name": "Dirichlet convolution and M\u00f6bius inversion",
+     "definition": "Rewrite sums as Dirichlet convolutions, using identities such as \u03c6*1 = id or gcd as a divisor sum, and invert or simplify with the M\u00f6bius function."
+    },
+    {
+     "name": "Euler products and zeta factorizations",
+     "definition": "Write the Dirichlet series as an Euler product, factor it into ratios of zeta or L-functions, and evaluate or estimate it."
+    },
+    {
+     "name": "Prime constructions with Dirichlet's theorem",
+     "definition": "Build integers with prescribed divisibility of \u03c3, \u03c6, or orders by choosing primes in suitable arithmetic progressions."
+    },
+    {
+     "name": "Equidistribution and Diophantine approximation",
+     "definition": "Use continued fractions, Dirichlet approximation, Kronecker\u2013Weyl equidistribution, or irrationality measures to control fractional parts or near-integer behavior, as in tan n or n sin n."
+    }
+   ]
+  },
+  {
+   "family": "Linear algebra: spectral reductions",
+   "meta_programs": [
+    {
+     "name": "Diagonalize or triangularize and work with eigenvalues",
+     "definition": "Use the spectral theorem, Schur triangularization, or simultaneous diagonalization of commuting matrices. This reduces the matrix statement to a scalar statement about eigenvalues."
+    },
+    {
+     "name": "Annihilating polynomial and Cayley\u2013Hamilton",
+     "definition": "Find a polynomial that kills the matrix. Use the minimal polynomial, its roots, or Cayley\u2013Hamilton to get diagonalizability, invertibility, or rigidity."
+    },
+    {
+     "name": "Trace argument",
+     "definition": "Take traces, using that commutators have trace zero, that the trace of a projection is its rank, or that tr(XX*) \u2265 0, to force a numerical condition."
+    },
+    {
+     "name": "Two-projection decomposition",
+     "definition": "Decompose a pair of projections into 1\u00d71 and 2\u00d72 blocks governed by principal angles (Halmos), and verify the claim block by block."
+    },
+    {
+     "name": "Variational characterization and interlacing",
+     "definition": "Use Rayleigh quotients, Courant\u2013Fischer min\u2013max, or Cauchy interlacing to bound eigenvalues under perturbation or restriction."
+    },
+    {
+     "name": "Jordan structure and nilpotency",
+     "definition": "Analyze nilpotent parts, Jordan blocks, or ranks of powers to classify or constrain a matrix."
+    }
+   ]
+  },
+  {
+   "family": "Linear algebra: rank, dimension, and determinants",
+   "meta_programs": [
+    {
+     "name": "Rank and dimension counting",
+     "definition": "Use rank\u2013nullity, kernel and image inclusions, or dimension bounds on subspaces to force linear dependence, nontrivial solutions, or impossibility."
+    },
+    {
+     "name": "Determinant by factorization or elimination",
+     "definition": "Factor the matrix as a product of triangular, diagonal, or Pascal-type matrices, use block elimination and Schur complements, or apply the matrix determinant lemma."
+    },
+    {
+     "name": "Determinant as a polynomial: divisibility plus degree",
+     "definition": "View the determinant as a polynomial in the parameters, show it is divisible by known factors (Vandermonde type), compare degrees, and fix the constant."
+    },
+    {
+     "name": "Linear algebra over GF(2)",
+     "definition": "Recast a parity or toggling problem as a linear system over F\u2082 and analyze its rank, kernel, or solvability."
+    },
+    {
+     "name": "Gram matrix and inner product representation",
+     "definition": "Represent the quantities as inner products or a Gram matrix, and use positive semidefiniteness or rank to get existence, inequalities, or dimension bounds."
+    },
+    {
+     "name": "Vectorize operators on matrices",
+     "definition": "Treat maps X \u21a6 AXB or AX \u2212 XB as Kronecker-product operators, and compute their trace, determinant, rank, or spectrum from those of A and B."
+    }
+   ]
+  },
+  {
+   "family": "Polynomial methods",
+   "meta_programs": [
+    {
+     "name": "Root counting and degree arguments",
+     "definition": "Show a nonzero polynomial would have more roots than its degree allows, or count real roots with Rolle, Descartes, or sign changes."
+    },
+    {
+     "name": "Lagrange interpolation and partial fractions",
+     "definition": "Recognize a sum as a Lagrange interpolation or partial-fraction expansion and evaluate it through the leading coefficient or residues."
+    },
+    {
+     "name": "Vieta, Newton identities, and symmetric functions",
+     "definition": "Relate roots to coefficients, or power sums to elementary symmetric polynomials, to determine the roots or prove integrality."
+    },
+    {
+     "name": "Irreducibility tests",
+     "definition": "Prove irreducibility with Eisenstein, reduction modulo p, root-location bounds (Perron or Cohn type), or a degree analysis of the possible factors."
+    },
+    {
+     "name": "Polynomial identity extension",
+     "definition": "Prove an identity on an infinite or sufficiently large set, or for parameter values where it is easy, then extend it because both sides are polynomials."
+    },
+    {
+     "name": "Cyclotomic and root-of-unity root structure",
+     "definition": "Show that the roots must be roots of unity, or use cyclotomic factorizations and resultants, to determine divisibility or factorization."
+    }
+   ]
+  },
+  {
+   "family": "Group theory and representations",
+   "meta_programs": [
+    {
+     "name": "Sylow theory and the class equation",
+     "definition": "Count Sylow subgroups or conjugacy classes to force normal subgroups, a nontrivial center, or a direct or semidirect product structure."
+    },
+    {
+     "name": "Action on cosets gives a homomorphism to S_n",
+     "definition": "Let the group act on the cosets of a subgroup. The kernel is a normal subgroup inside it, and the image embeds in a small symmetric group."
+    },
+    {
+     "name": "Element orders and Lagrange",
+     "definition": "Use Lagrange's theorem, element orders, exponents, and cycle structures, for example Cayley's embedding, to constrain or classify groups."
+    },
+    {
+     "name": "Manipulate presentations and quotients",
+     "definition": "Use relations to simplify words or map onto a quotient group, proving a group is trivial, abelian, or has a given structure."
+    },
+    {
+     "name": "Structure theorem for abelian groups",
+     "definition": "Decompose finite or finitely generated abelian groups into primary or cyclic parts and argue component by component."
+    },
+    {
+     "name": "Character theory",
+     "definition": "Use the sum of squares of degrees, the number of classes, character inner products, Frobenius reciprocity, Schur's lemma, or averaging over the group to analyze representations."
+    }
+   ]
+  },
+  {
+   "family": "Rings, fields, and Galois theory",
+   "meta_programs": [
+    {
+     "name": "Compute Galois groups via invariants",
+     "definition": "Determine the Galois group from the discriminant being a square or not, resolvent cubics, factorization modulo primes, complex conjugation, and transitivity together with Jordan-type criteria."
+    },
+    {
+     "name": "Galois correspondence and fixed fields",
+     "definition": "Identify intermediate fields as fixed fields of subgroups, or show an extension is or is not Galois by examining conjugates."
+    },
+    {
+     "name": "Finite field structure",
+     "definition": "Use the Frobenius map, the factorization of x^{q^n}\u2212x, and the cyclicity of multiplicative groups to count or characterize objects over finite fields."
+    },
+    {
+     "name": "Ring structure theorems",
+     "definition": "Show the ring is reduced, Artinian, or satisfies x^n = x, then apply Jacobson-type commutativity, decomposition into fields, or idempotent and CRT splittings."
+    },
+    {
+     "name": "Norms, ideals, and unique factorization",
+     "definition": "Use a multiplicative norm or the Minkowski bound to decide whether ideals are principal, whether factorization is unique, or what the ring of integers is."
+    }
+   ]
+  },
+  {
+   "family": "Analysis: compactness, completeness, and category",
+   "meta_programs": [
+    {
+     "name": "Compactness extraction",
+     "definition": "Extract convergent subsequences, finite subcovers, or attained extrema (Bolzano\u2013Weierstrass, Heine\u2013Borel, Lebesgue number) to upgrade local or pointwise facts to uniform or global ones."
+    },
+    {
+     "name": "Baire category argument",
+     "definition": "Write the space as a countable union of closed sets. One of them must have interior, which produces uniformity on an open set or rules out a decomposition."
+    },
+    {
+     "name": "Contraction and fixed points",
+     "definition": "Show a map is a contraction on a complete space, or that some iterate is, and apply the Banach fixed point theorem for existence and uniqueness."
+    },
+    {
+     "name": "Uniform boundedness, closed graph, and open mapping",
+     "definition": "Turn pointwise bounds into norm bounds, or deduce boundedness of operators from closedness, using the Banach space theorems."
+    },
+    {
+     "name": "Hahn\u2013Banach extension or separation",
+     "definition": "Extend a bounded functional from a subspace, or separate a point from a convex set, then analyze the extension."
+    },
+    {
+     "name": "Countability arguments",
+     "definition": "Inject the bad points, such as jump discontinuities or isolated points, into the rationals or into a countable base to show they are countable."
+    },
+    {
+     "name": "Arzel\u00e0\u2013Ascoli and equicontinuity",
+     "definition": "Use equicontinuity and boundedness to obtain compactness in C(K) or uniform convergence from pointwise convergence on a dense set."
+    }
+   ]
+  },
+  {
+   "family": "Analysis: real-variable calculus tools",
+   "meta_programs": [
+    {
+     "name": "Auxiliary function plus Rolle or MVT",
+     "definition": "Construct an auxiliary function, often with an integrating factor, whose vanishing derivative is the required identity, then apply Rolle, the mean value theorem, or the Cauchy mean value theorem."
+    },
+    {
+     "name": "Intermediate value and connectedness",
+     "definition": "Show a continuous function takes values of both signs, or use connectedness, to get a zero, a fixed point, or a universal chord."
+    },
+    {
+     "name": "Monotonicity via one-variable calculus",
+     "definition": "Reduce the problem to the monotonicity or unimodality of a single function, such as ln x / x, by analyzing the sign of its derivative."
+    },
+    {
+     "name": "Taylor expansion with remainder",
+     "definition": "Use Taylor's formula with Lagrange, integral, or Peano remainder to bound derivatives, prove convergence, or control errors."
+    },
+    {
+     "name": "Prove for a dense class, then extend",
+     "definition": "Establish the statement for smooth, step, or polynomial functions, then pass to the general case by density and uniform estimates."
+    },
+    {
+     "name": "Convergence theorems of integration",
+     "definition": "Apply dominated or monotone convergence, Fatou, Vitali, Egorov, or Fubini\u2013Tonelli to interchange limits and integrals or to transfer bounds to limits."
+    }
+   ]
+  },
+  {
+   "family": "Differential equations",
+   "meta_programs": [
+    {
+     "name": "Solve explicitly by a standard technique",
+     "definition": "Solve by separation of variables, an integrating factor, the characteristic polynomial, undetermined coefficients, or the matrix exponential, then read off the required properties."
+    },
+    {
+     "name": "Euler-equation substitution",
+     "definition": "Recognize an equidimensional equation and substitute x = e^t or y = x^r to reduce it to constant coefficients."
+    },
+    {
+     "name": "Phase-line analysis of autonomous equations",
+     "definition": "Use the sign of the right-hand side, the equilibria, and the fact that by uniqueness solutions cannot cross equilibria, to determine monotonicity and limits."
+    },
+    {
+     "name": "Energy, Lyapunov functions, and conserved quantities",
+     "definition": "Find a first integral, an energy, or a Lyapunov function, and use it to bound trajectories, prove stability, or reduce the problem to quadrature."
+    },
+    {
+     "name": "Gr\u00f6nwall and comparison",
+     "definition": "Turn integral or differential inequalities into explicit bounds through Gr\u00f6nwall's lemma or comparison with solvable equations."
+    },
+    {
+     "name": "Separation of variables for PDEs",
+     "definition": "Expand in eigenfunctions, as a Fourier sine or cosine series, after subtracting a steady state to make the boundary conditions homogeneous."
+    },
+    {
+     "name": "Existence, uniqueness, and the Wronskian",
+     "definition": "Use Picard\u2013Lindel\u00f6f, uniqueness, Wronskian identities, or polar or rotating coordinates to deduce structural properties of solutions."
+    }
+   ]
+  },
+  {
+   "family": "Complex analysis",
+   "meta_programs": [
+    {
+     "name": "Residue theorem for real integrals",
+     "definition": "Close the contour in a half-plane, or substitute z = e^{i\u03b8}, and evaluate by summing residues. Control the arcs with Jordan's lemma."
+    },
+    {
+     "name": "Summing series with \u03c0 cot \u03c0z",
+     "definition": "Sum a rational function over the integers by integrating it against \u03c0 cot \u03c0z over large squares and collecting residues."
+    },
+    {
+     "name": "Contour rotation and shifting",
+     "definition": "Rotate or shift the integration line, for example by completing the square, using a 45\u00b0 sector, or a Mellin contour shift, using Cauchy's theorem and decay estimates."
+    },
+    {
+     "name": "Liouville-type rigidity",
+     "definition": "Show a function, or a difference of candidate expressions, is entire and bounded, or periodic and bounded, hence constant."
+    },
+    {
+     "name": "Maximum principle and Schwarz\u2013Pick",
+     "definition": "Use the maximum modulus principle, Blaschke factors, or hyperbolic contraction to bound a function or force it to be an isometry or the identity."
+    },
+    {
+     "name": "Rouch\u00e9, argument principle, and Hurwitz",
+     "definition": "Count zeros in a region by comparing with a dominant term on its boundary, or show that zeros persist under uniform limits."
+    },
+    {
+     "name": "Conformal mapping",
+     "definition": "Use a M\u00f6bius map that sends a tangency or intersection point to infinity, followed by exponentials or powers, to map the region onto a disk, strip, or half-plane."
+    },
+    {
+     "name": "Radius of convergence from singularities",
+     "definition": "Determine the radius of convergence or coefficient growth from the distance to the nearest singularity of the analytic continuation."
+    }
+   ]
+  },
+  {
+   "family": "Algebraic topology",
+   "meta_programs": [
+    {
+     "name": "Cellular homology from a CW structure",
+     "definition": "Find a small CW structure, compute the boundary maps through attaching degrees, and read off the homology, using universal coefficients for other coefficient groups."
+    },
+    {
+     "name": "Van Kampen and covering spaces",
+     "definition": "Compute \u03c0\u2081 by van Kampen, and classify or construct covers through subgroups or permutation representations of \u03c0\u2081."
+    },
+    {
+     "name": "Fixed-point and degree arguments",
+     "definition": "Use Lefschetz numbers, Brouwer, or the degree computed through the cohomology ring, for example f* on H\u00b2 determining the degree, to force fixed points or restrict maps."
+    },
+    {
+     "name": "Algebraic invariants that distinguish spaces",
+     "definition": "Use Euler characteristic multiplicativity, Poincar\u00e9 duality, K\u00fcnneth, or cup products to show spaces are not homotopy equivalent or not manifolds."
+    },
+    {
+     "name": "Long exact sequences of fibrations and pairs",
+     "definition": "Compute homotopy or homology groups from a fibration or a pair using the long exact sequence."
+    }
+   ]
+  },
+  {
+   "family": "Algebraic and differential geometry",
+   "meta_programs": [
+    {
+     "name": "Incidence correspondence dimension count",
+     "definition": "Parametrize the objects through an incidence variety fibered over a known space. Count fiber dimensions to get irreducibility, closedness, or dimension."
+    },
+    {
+     "name": "Riemann\u2013Roch, adjunction, and Riemann\u2013Hurwitz",
+     "definition": "Compute genera, dimensions of linear systems, and canonical classes, and use them to decide which maps or embeddings exist."
+    },
+    {
+     "name": "Curvature computation in adapted coordinates",
+     "definition": "Compute curvature or Christoffel symbols using a graph chart, a surface-of-revolution formula, or a conformal factor, possibly after a reparametrization."
+    },
+    {
+     "name": "Regular value and inverse function theorems",
+     "definition": "Show a set is a manifold, or a map is locally invertible, by checking that the derivative has full rank."
+    },
+    {
+     "name": "Stokes and de Rham arguments",
+     "definition": "Prove non-exactness of a form or compute integrals via Stokes or the divergence theorem, for example a nonzero integral over a closed surface."
+    },
+    {
+     "name": "Frobenius integrability",
+     "definition": "Check whether a distribution is involutive to decide whether it integrates to a foliation."
+    }
+   ]
+  },
+  {
+   "family": "Probability techniques",
+   "meta_programs": [
+    {
+     "name": "Linearity of expectation with indicators",
+     "definition": "Write the random count as a sum of indicator variables, and compute the mean, and the variance through pairwise terms, without knowing the joint distribution."
+    },
+    {
+     "name": "Conditioning and symmetry",
+     "definition": "Condition on a suitable statistic, or use exchangeability or rotational symmetry, so that the remaining randomness is uniform or simple."
+    },
+    {
+     "name": "Markov chains and first-step analysis",
+     "definition": "Model the process as a Markov chain, and use first-step recursions, stationary distributions, or hitting times."
+    },
+    {
+     "name": "Limit theorems and concentration",
+     "definition": "Apply the law of large numbers, the central limit theorem, Borel\u2013Cantelli, Chebyshev, or Chernoff bounds to obtain limits or bounds."
+    },
+    {
+     "name": "Probabilistic interpretation of analytic expressions",
+     "definition": "Read a sum or integral as a probability, an expectation, or a moment of a random variable, and evaluate or bound it probabilistically."
+    },
+    {
+     "name": "Coupling and characteristic functions",
+     "definition": "Couple processes to compare them, or use characteristic functions or moment generating functions to identify distributions."
+    },
+    {
+     "name": "Waiting times and renewal decomposition",
+     "definition": "Decompose the process at regeneration times into independent geometric or exponential pieces, or use Poisson process properties."
+    }
+   ]
+  },
+  {
+   "family": "Pigeonhole, averaging, and the probabilistic method",
+   "meta_programs": [
+    {
+     "name": "Pigeonhole principle",
+     "definition": "Partition the objects into fewer boxes than items so that two items in one box satisfy the required relation."
+    },
+    {
+     "name": "Averaging argument",
+     "definition": "Show the average over a family, such as directions, shifts, or subsets, meets the bound, so some member does."
+    },
+    {
+     "name": "Random construction with expectation or union bound",
+     "definition": "Pick a random object, and show the expected number of bad features is less than 1, or bound the failure probability by a union bound."
+    },
+    {
+     "name": "Pigeonhole on the circle",
+     "definition": "Apply pigeonhole to fractional parts or phases, Dirichlet style, to find near-alignments or good rational approximations."
+    }
+   ]
+  },
+  {
+   "family": "Constructions",
+   "meta_programs": [
+    {
+     "name": "Greedy or inductive construction",
+     "definition": "Build the object one step at a time, at each step choosing an element that avoids a bounded set of forbidden choices, or extending a partial solution."
+    },
+    {
+     "name": "Transfinite induction and back-and-forth",
+     "definition": "Handle continuum-many requirements one at a time by transfinite recursion, or alternate between two sides to build a bijection or isomorphism."
+    },
+    {
+     "name": "CRT and prime-based construction",
+     "definition": "Construct integers satisfying many congruence or divisibility conditions simultaneously, by CRT or by choosing suitable primes."
+    },
+    {
+     "name": "Algebraic or modular explicit construction",
+     "definition": "Build a combinatorial design from arithmetic over Z_p or a finite field, using cyclic shifts, linear maps, or difference sets."
+    },
+    {
+     "name": "Block, lacunary, or bump construction in analysis",
+     "definition": "Assemble a function or sequence from widely separated blocks or bumps so that each block forces the desired pathology while the pieces do not interfere."
+    },
+    {
+     "name": "Recursive or self-similar construction",
+     "definition": "Build larger instances from smaller ones, for example by reflection for Gray codes, by doubling, or by gluing solutions, and verify that the construction preserves the property."
+    }
+   ]
+  },
+  {
+   "family": "Counterexamples and statement auditing",
+   "meta_programs": [
+    {
+     "name": "Refute by a small or degenerate case",
+     "definition": "Test the claim at n = 1 or 2, at a symmetric point, or at a degenerate configuration, and show it fails."
+    },
+    {
+     "name": "Diagnose a garbled statement",
+     "definition": "Check homogeneity, scaling, convergence, or self-consistency to show the statement as written cannot hold. Then propose and treat the likely intended version."
+    },
+    {
+     "name": "Counterexample from a standard pathological object",
+     "definition": "Disprove an implication with a known example, such as a non-Hermitian matrix, a typewriter sequence, a Cantor set, a Dirichlet function, or a non-Hausdorff space."
+    },
+    {
+     "name": "Answer by recalling a known result",
+     "definition": "Identify the problem as a known theorem or competition problem and state the recalled answer, sketching or flagging the parts that are not rederived."
+    }
+   ]
+  },
+  {
+   "family": "Functional equations",
+   "meta_programs": [
+    {
+     "name": "Special-value substitution",
+     "definition": "Plug in special values, such as 0, 1, x = y, y = \u2212x, or fixed points, to determine f at key points, derive injectivity or surjectivity, and reduce to f(x) = x or similar."
+    },
+    {
+     "name": "Reduce to Cauchy's equation plus regularity",
+     "definition": "Transform the equation into additive or multiplicative Cauchy form, and use continuity, monotonicity, or boundedness to force linearity."
+    },
+    {
+     "name": "Iterate along orbits",
+     "definition": "Iterate the relation along a contracting or expanding orbit toward a fixed point, and use continuity there to pin down f."
+    },
+    {
+     "name": "Ansatz followed by uniqueness",
+     "definition": "Guess a family of solutions, such as power laws, exponentials, or trigonometric functions, verify it, then prove no others exist."
+    }
+   ]
+  },
+  {
+   "family": "Recurrences and iterated maps",
+   "meta_programs": [
+    {
+     "name": "Characteristic roots and Binet formulas",
+     "definition": "Solve the linear recurrence through its characteristic polynomial, a closed form, or Lucas sequence identities, and analyze the result."
+    },
+    {
+     "name": "Linearizing substitution",
+     "definition": "Transform a nonlinear recurrence into a linear or telescoping one by taking logs, reciprocals, ratios, or a substitution such as 2cos \u03b8 or cosh."
+    },
+    {
+     "name": "Matrix power formulation",
+     "definition": "Encode the recurrence as powers of a fixed matrix, and use determinants, traces, or eigenvalues of that matrix."
+    },
+    {
+     "name": "Monotone convergence of iterated maps",
+     "definition": "Show the sequence, or its even and odd subsequences, is monotone and bounded, then identify the limit as a fixed point."
+    }
+   ]
+  },
+  {
+   "family": "Games and algorithms",
+   "meta_programs": [
+    {
+     "name": "Pairing or mirroring strategy",
+     "definition": "Give a player a strategy that pairs every opponent move with a response that preserves a winning invariant."
+    },
+    {
+     "name": "Backward induction and P-positions",
+     "definition": "Classify positions as winning or losing by working backward from terminal positions, or compute Sprague\u2013Grundy values."
+    },
+    {
+     "name": "Dynamic programming via optimal substructure",
+     "definition": "Show an optimal solution decomposes into optimal subproblems on prefixes or substructures, and compute it by recursion over them."
+    },
+    {
+     "name": "Divide and conquer with a recurrence",
+     "definition": "Split the problem into smaller copies, combine the results efficiently, and solve the resulting recurrence for the complexity."
+    }
+   ]
+  }
+ ]
+}

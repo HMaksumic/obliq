@@ -1,0 +1,10 @@
+system                       gold nDCG@10  R@100 | pool nDCG@10  R@100
+qwen3-0.6b (dense)                 0.114  0.308 |       0.141  0.336
+probes:cos                         0.154  0.348 |       0.178  0.380
+probes:cos + dense RRF             0.163  0.370 |       0.198  0.405
+probes:hard                        0.148  0.353 |       0.172  0.378
+probes:hard + dense RRF            0.156  0.368 |       0.190  0.405
+probes:idf                         0.154  0.397 |       0.182  0.428
+probes:idf + dense RRF             0.154  0.398 |       0.189  0.429
+probes:z                           0.138  0.370 |       0.161  0.397
+probes:z + dense RRF               0.155  0.390 |       0.189  0.418

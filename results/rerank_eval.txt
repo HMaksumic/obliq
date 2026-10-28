@@ -1,0 +1,10 @@
+system                         gold nDCG@10  R@100 | pool nDCG@10 (n=151)
+dense                                0.114  0.308 |       0.141
+probes+dense (first stage)           0.163  0.370 |       0.198
+rerank:nosketch                      0.180  0.370 |       0.227
+rerank:sketch                        0.194  0.370 |       0.244
+rerank:nosketch - dense: +0.065 [+0.043, +0.089]  wins/losses 65/21
+rerank:nosketch - probes+dense (first stage): +0.017 [-0.001, +0.035]  wins/losses 43/33
+rerank:sketch - dense: +0.080 [+0.053, +0.109]  wins/losses 69/25
+rerank:sketch - probes+dense (first stage): +0.031 [+0.009, +0.055]  wins/losses 52/32
+rerank:sketch - rerank:nosketch: +0.014 [-0.002, +0.032]  wins/losses 51/33

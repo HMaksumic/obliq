@@ -1,0 +1,8 @@
+data/
+annotations/
+logs/
+runs/
+.hf/
+.venv*/
+.pipcache/
+__pycache__/

@@ -1,0 +1,23 @@
+system                                         | test nDCG R@100 pool | all nDCG R@100 | vs dense (test) [95% CI]
+BM25                                           | 0.064 0.196 0.080 | 0.059 0.191 | -0.052 [-0.081, -0.026] 13/38
+Dense: Qwen3-Embedding-0.6B                    | 0.117 0.306 0.146 | 0.114 0.308 | +0.000 [+0.000, +0.000] 0/0
+Probes alone (problem only)                    | 0.158 0.356 0.187 | 0.154 0.348 | +0.042 [+0.015, +0.070] 32/19
+Probes + dense (problem only) [first stage]    | 0.165 0.372 0.200 | 0.163 0.370 | +0.048 [+0.030, +0.067] 41/11
+Probes alone (with sketches)                   | 0.149 0.346 0.170 | 0.139 0.353 | +0.032 [+0.001, +0.063] 36/19
+Probes + dense (with sketches)                 | 0.185 0.400 0.222 | 0.177 0.404 | +0.069 [+0.043, +0.095] 45/11
+IDF probes + dense (with sketches)             | 0.180 0.454 0.225 | 0.173 0.445 | +0.064 [+0.037, +0.091] 40/14
+Taxonomy match alone                           | 0.175 0.371 0.209 | 0.174 0.362 | +0.058 [+0.028, +0.089] 42/18
+Taxonomy + first stage (fused)                 | 0.206 0.445 0.240 | 0.200 0.447 | +0.089 [+0.053, +0.124] 43/13
+Sonnet rerank of first stage top 50            | 0.191 0.372 0.245 | 0.194 0.370 | +0.074 [+0.045, +0.106] 47/16
+Sonnet rerank of taxonomy top 50 (stacked)     | 0.229 0.445 0.272 | 0.221 0.447 | +0.113 [+0.071, +0.156] 45/17
+
+Dev-only reranker ablations (50 dev queries)
+  first stage (no rerank)      0.158
+  taxonomy (no rerank)         0.188
+  0-3 grader, Sonnet           0.200
+  0-3 grader, Opus             0.194
+  reason then 0-10             0.187
+  meta-program framing         0.199
+  in-context clustering        0.168
+  top 100, IDF first stage     0.178
+  stacked on taxonomy          0.205
