@@ -7,7 +7,7 @@ The central idea is to split two jobs that a retriever usually does at once:
 - **Categorizing:** deciding which concepts matter, here which proof strategies exist. A large model does this once, offline.
 - **Classifying:** recognizing those concepts in each problem. A small local model does this for every document and every query.
 
-On the 101 held-out test queries, our best system reaches **0.229 NDCG@10**, against 0.117 for dense embeddings. Our zero-API-cost system reaches 0.206. On all 151 queries these systems score 0.221 and 0.200, against 0.161 for the paper's best published system (a GPT-5.2 agent).
+On the 101 held-out test queries, our best system reaches **0.229 NDCG@10**, against 0.117 for the original dense baseline. Taxonomy fusion reaches 0.206 before reranking. On all 151 queries these systems score 0.221 and 0.200, against 0.161 for the paper's best published system (a GPT-5.2 agent).
 
 ## Method
 
@@ -56,7 +56,7 @@ Claude Sonnet 5.5 sees the query and the top 50 candidates, each with its sketch
 
 | System | Test NDCG@10 | Test R@100 | Test pooled NDCG@10 | All-151 NDCG@10 | Δ vs dense, test [95% CI] | API calls per query |
 |---|---|---|---|---|---|---|
-| BM25 | .064 | .196 | .080 | .059 | −.052 [−.081, −.026] | none |
+| BM25S (Lucene, stemmed) | .064 | .196 | .080 | .059 | −.052 [−.081, −.026] | none |
 | Dense, Qwen3-Embedding-0.6B | .117 | .306 | .146 | .114 | — | none |
 | *Paper: Gemini-Embedding-2* | | | | *.144* | | |
 | *Paper: GPT-5.2 agent* | | | | *.161* | | |
@@ -65,12 +65,14 @@ Claude Sonnet 5.5 sees the query and the top 50 candidates, each with its sketch
 | Probes alone (with sketches) | .149 | .346 | .170 | .139 | +.032 [+.001, +.063] | 1 (sketch) |
 | Probes + dense (with sketches) | .185 | .400 | .222 | .177 | +.069 [+.043, +.095] | 1 (sketch) |
 | IDF probes + dense (with sketches) | .180 | **.454** | .225 | .173 | +.064 [+.037, +.091] | 1 (sketch) |
-| Taxonomy match alone | .175 | .371 | .209 | .174 | +.058 [+.028, +.089] | none |
-| **Taxonomy + first stage, fused** | **.206** | .445 | .240 | .200 | +.089 [+.053, +.124] | **none** |
+| Taxonomy match alone | .175 | .371 | .209 | .174 | +.058 [+.028, +.089] | see sketch caveat |
+| **Taxonomy + first stage, fused** | **.206** | .445 | .240 | .200 | +.089 [+.053, +.124] | see sketch caveat |
 | Sonnet rerank of the first stage's top 50 | .191 | .372 | .245 | .194 | +.074 [+.045, +.106] | 2 (sketch, judge) |
 | **Sonnet rerank of the taxonomy's top 50 (stacked)** | **.229** | .445 | **.272** | **.221** | **+.113 [+.071, +.156]** | 2 (sketch, judge) |
 
-The stacked system beats the reranked first stage on test by +.038 [+.009, +.071]. Its edge over the taxonomy alone, +.024 [−.009, +.059], is not significant. All-151 numbers include the dev queries; use them only to compare with the paper. Regenerate this table with `python src/summary.py`.
+The stacked system beats the reranked first stage on test by +.038 [+.009, +.071]. Its edge over the taxonomy alone, +.024 [−.009, +.059], is not significant. All-151 numbers include the dev queries; use them only to compare with the paper. Regenerate this table by running `python summary.py` from `src/`.
+
+The lexical baseline uses BM25S with lowercased regex tokens, English stopword removal and stemming, a separate configuration from the original paper's `rank_bm25` baseline. A [reproduction audit](docs/reproduction_audit.md) reproduces the .059 score, checks the metrics against `trec_eval`, and re-scores OBLIQ-IR's released Math rankings on the same query splits. Its CPU-only runner is `python src/audit_reproduction.py --download` after installing `requirements-audit.txt`.
 
 ### Reranker ablations (dev, 50 queries)
 
@@ -127,6 +129,7 @@ On the 1,720 problems that both models labeled into the same taxonomy (dev queri
 | `src/prf.py` | Pseudo-relevance feedback from judge grades |
 | `src/taxonomy.py`, `src/tax_annotate.sh` | Taxonomy induction, classification and evaluation |
 | `src/summary.py` | The main results table |
+| `src/audit_reproduction.py` | Pinned-data BM25 comparisons, independent metric checks and OBLIQ-IR reference replay |
 | `probes/` | Probe candidates, the K = 500 bank and the taxonomy probe bank |
 | `sketches/` | Sonnet solution sketches for the corpus and the queries |
 | `taxonomy/` | The Opus taxonomy and Sonnet's labels for half the corpus |
@@ -159,6 +162,7 @@ Total API spend for the whole project, including every ablation, was about $98.
 
 ## Caveats
 
+- The taxonomy annotation launcher includes generated query sketches by default. Its per-query cost needs to include sketch generation unless sketches are already available; a no-query-sketch taxonomy run has not been verified in the reproduction audit.
 - Only the Math task has been run so far.
 - The dense baseline is small (0.6B). A larger embedder, such as Qwen3-Embedding-8B, has not been tried yet.
 - Dev and test queries come from the same clusters. The taxonomy is unsupervised, but the reranker variant was chosen on dev queries from those clusters.

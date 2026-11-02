@@ -1,0 +1,6 @@
+numpy==2.2.6
+scipy==1.17.1
+bm25s==0.3.15
+PyStemmer==3.1.0
+rank_bm25==0.2.2
+pytrec-eval-terrier==0.5.10
