@@ -1,0 +1,7 @@
+torch==2.8.0
+transformers==4.57.6
+sentence-transformers==5.2.0
+peft==0.19.0
+numpy==2.2.6
+scipy==1.17.1
+pytrec-eval-terrier==0.5.10

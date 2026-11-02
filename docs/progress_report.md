@@ -24,3 +24,24 @@ Scores use the benchmark's gold labels. Reranking reorders only the top 50, so R
 1. Is a reasoning reranker the right next step, or should we improve the probe bank itself?
 2. Should we test on a second OBLIQ-Bench task, such as Writing-Style, before refining Math further?
 3. Given the incomplete gold labels, should we report pooled-label scores alongside them?
+
+## Matched-input dense baseline update
+
+Nov 1, 2026 · @Hamza Maksumic
+
+The completed [dense control](sketch_control.md) gives both Qwen3-Embedding-0.6B
+and OBLIQ-IR the same saved problem-and-solution-sketch inputs as the annotator,
+without a reranker or new API calls. On the existing 101-query test split,
+sketches raise matched Qwen NDCG@10 from .130 to .154 and OBLIQ-IR from .161
+to .194. OBLIQ-IR reaches .451 Recall@100, versus the saved taxonomy reference
+of .445. Its NDCG gap to the saved taxonomy fusion (.206) is approximately .012.
+The earlier comparison against the small original-input dense baseline
+therefore leaves a much smaller advantage over a stronger, equally enriched
+dense control.
+
+All rankings have complete query coverage and independently verified metrics.
+OBLIQ-IR's sketch gain has a query-bootstrap 95% CI of [+.0049, +.0612], while
+the reasoning-group interval [−.0005, +.0574] narrowly includes zero. The
+taxonomy's original arrays are missing from this checkout, so its remaining
+lead cannot be tested in a paired comparison. The report preserves the full
+protocol, model revisions, input hashes and replayable rankings.

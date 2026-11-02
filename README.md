@@ -115,6 +115,8 @@ On the 1,720 problems that both models labeled into the same taxonomy (dev queri
 | `src/get_data.sh` | Downloads the Math task into `data/math/` |
 | `src/common.py` | Data loading, query unwrapping, NDCG@10 and Recall@100 |
 | `src/baselines.py` | BM25 and Qwen3-Embedding-0.6B baselines |
+| `src/dense_sketch_control.py` | Matched problem-only and problem-plus-sketch dense controls |
+| `src/summarize_sketch_control.py` | Control validation, group summaries, fixed dense fusion and ranking archive |
 | `src/make_probes.py` | Probe-bank generation (Opus 5.5), dedupe and k-means |
 | `src/make_sketches.py` | Solution sketches (Sonnet 5.5): Batches API for the corpus, direct calls for queries |
 | `src/annotate_hf.py` | Qwen3-8B probe annotator with manual prefix KV caching |
@@ -163,3 +165,7 @@ Total API spend for the whole project, including every ablation, was about $98.
 - The dense baseline is small (0.6B). A larger embedder, such as Qwen3-Embedding-8B, has not been tried yet.
 - Dev and test queries come from the same clusters. The taxonomy is unsupervised, but the reranker variant was chosen on dev queries from those clusters.
 - Every result is a single run, so there is no estimate of run-to-run variance from LLM sampling.
+
+## Matched-input dense controls
+
+An [equal-input dense control](docs/sketch_control.md) compares Qwen3-Embedding-0.6B and OBLIQ-IR with the same saved solution sketches used by the annotator. On test, sketches raise matched Qwen NDCG from .130 to .154 and OBLIQ-IR from .161 to .194. The latter reaches .451 Recall@100, versus the saved taxonomy's .445. Its remaining NDCG gap to the saved taxonomy score is about .012; missing taxonomy arrays prevent a paired significance test. The control separates formatting from sketch enrichment, preserves ordered rankings for replay, and pins its environment in `requirements-sketch-control.txt`. Query-sketch generation has a cost unless sketches are already available.

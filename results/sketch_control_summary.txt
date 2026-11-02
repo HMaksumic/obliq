@@ -1,0 +1,14 @@
+Fresh dense controls: gold metrics, no reranking
+system                         all NDCG  test NDCG  test R@100
+qwen/baseline                  0.115320  0.116815   0.306190
+qwen/problem                   0.122759  0.129642   0.325223
+qwen/sketch                    0.148525  0.153690   0.397374
+qwen/baseline+sketch RRF       0.133699  0.139348   0.386353
+obliq/baseline                 0.139181  0.144771   0.406823
+obliq/problem                  0.152205  0.161235   0.395229
+obliq/sketch                   0.188102  0.193684   0.450976
+obliq/baseline+sketch RRF      0.165543  0.167391   0.441700
+
+Saved local references (not regenerated; no paired significance test available):
+taxonomy fusion                0.200     0.206      0.445
+taxonomy + reranker            0.221     0.229      0.445

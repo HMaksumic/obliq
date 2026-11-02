@@ -1,0 +1,570 @@
+{
+  "experiment": "Dense retrieval with identical saved annotator text; no reranking",
+  "checkpoints": {
+    "qwen": [
+      "Qwen/Qwen3-Embedding-0.6B",
+      "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+    ],
+    "obliq": [
+      "DataScience-UIBK/OBLIQ-IR-3B-LoRA",
+      "2913188919cf2acf22d9afbdc43a76be913a251f"
+    ],
+    "base": [
+      "nvidia/llama-nv-embed-reasoning-3b",
+      "ca4de70043881020b683a6556ce1d73fa7702345"
+    ]
+  },
+  "device": "mps",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.57.6",
+    "sentence-transformers": "5.2.0",
+    "peft": "0.19.0",
+    "numpy": "2.2.6"
+  },
+  "corpus": 3508,
+  "queries": 151,
+  "missing_corpus_sketches": [
+    "american-math-monthly___2006___11138",
+    "american-math-monthly___2007___11208",
+    "american-math-monthly___2013___11566",
+    "american-math-monthly___2023___12307"
+  ],
+  "missing_query_sketches": [],
+  "matched_text_max_tokens": 8192,
+  "data_sha256": {
+    "data/math/corpus.jsonl": "f487cec2c6f202c592efdeb46ba8ba7419e13ad362168a6566ffee01fc71a3ec",
+    "data/math/queries.jsonl": "09b8e953f923add73c07d809a9e3b4292c45cc60f41d090eb7351e4baee21d12",
+    "data/math/qrels.tsv": "603576921b85a4a3d10d02fb45adaf4d2159bab1808151a81aa522f4ec3dc822",
+    "data/math/qrels_pool.tsv": "4eab2ca3219632583247a101ee813828863227c7321897ae0406c07fe84bd41e",
+    "data/math/per_query_excluded_ids.json": "945de7a423bdc390d247056c01f3790678f325a7406b52a2a06cf695cfd4f765",
+    "sketches/sketches.jsonl": "2bc3f7053866d0a8ea9c6deb3cfd371b39a95404c090c027046e0b431155c0a0",
+    "sketches/query_sketches.jsonl": "5c5f22ec2939867765a0cfee3f676a3bb8fc3a740e1e9e493831644204f0018f",
+    "rerank/split.json": "50385907ca313227c61693468497660ecef4c86ae4c975aa7ad2fb6e024d0670"
+  },
+  "models": {
+    "qwen": {
+      "dtype": "torch.float16",
+      "prefixes": {
+        "queries": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:",
+        "documents": ""
+      },
+      "variants": {
+        "baseline": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/qwen/308defa5febd3a14/vectors.npy",
+            "input_sha256": "73f4e79598c60d5b5a113b33bdd4762153d7b32e4761deff94ceb9a0f478e324",
+            "shape": [
+              3508,
+              1024
+            ],
+            "max_tokens": 32768,
+            "max_input_tokens": 865,
+            "p95_input_tokens": 249.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 3508,
+            "seconds_this_run": 159.22088625002652
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/qwen/66840c259d5da8b6/vectors.npy",
+            "input_sha256": "438175067cf69516db19582fb362204e1fe80f6458be0568d7b905145a7b5be0",
+            "shape": [
+              151,
+              1024
+            ],
+            "max_tokens": 32768,
+            "max_input_tokens": 829,
+            "p95_input_tokens": 350.5,
+            "truncated_inputs": 0,
+            "newly_encoded": 151,
+            "seconds_this_run": 12.260045207804069
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.11531964405363442,
+                "recall@100": 0.3085189585189585
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.14265290306490047,
+                "recall@100": 0.3356238577042095
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.11229979358272328,
+                "recall@100": 0.3132231462231461
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.1334406140685654,
+                "recall@100": 0.33904434029511427
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.11681461953428343,
+                "recall@100": 0.3061901527248061
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.14721344217199714,
+                "recall@100": 0.3339305494908903
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 1.1102230246251565e-16
+          }
+        },
+        "problem": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/qwen/11fc1a1f3cd953da/vectors.npy",
+            "input_sha256": "f0ef9c39e9f90918171456e7c0152b2b82af8d42f23ae8f522daf3b22afb792f",
+            "shape": [
+              3508,
+              1024
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 867,
+            "p95_input_tokens": 250.64999999999964,
+            "truncated_inputs": 0,
+            "newly_encoded": 3508,
+            "seconds_this_run": 151.23363079107367
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/qwen/af35fe8c7cc2e010/vectors.npy",
+            "input_sha256": "8584fb6a09fc0fa9800ad27a7e0e7e08a80f7cba8527ccee15038382efafb150",
+            "shape": [
+              151,
+              1024
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 784,
+            "p95_input_tokens": 306.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 151,
+            "seconds_this_run": 9.966495750006288
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.12275857715925714,
+                "recall@100": 0.33059393175287216
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.16482409856423763,
+                "recall@100": 0.35978057826390925
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.10885456737976976,
+                "recall@100": 0.3414438669438669
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.1399889022492825,
+                "recall@100": 0.36766838277055003
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.12964175031741923,
+                "recall@100": 0.32522267670782523
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.17711875020530443,
+                "recall@100": 0.3558757245477504
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 2.220446049250313e-16
+          }
+        },
+        "sketch": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/qwen/885ea163e9ba7f6d/vectors.npy",
+            "input_sha256": "f80c265f707ad9075477a9bed6ae356176a10cd34bd71dae2172152d1d6f4c27",
+            "shape": [
+              3508,
+              1024
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 1980,
+            "p95_input_tokens": 987.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 3508,
+            "seconds_this_run": 2590.704597541131
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/qwen/b19bbfd343769b9b/vectors.npy",
+            "input_sha256": "70f187edb64cc3ad1bab1865e33c248f8daa260e6600fd13bfcda4dfd82474bd",
+            "shape": [
+              151,
+              1024
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 1616,
+            "p95_input_tokens": 1052.5,
+            "truncated_inputs": 0,
+            "newly_encoded": 151,
+            "seconds_this_run": 45.162479042075574
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.14852493031245248,
+                "recall@100": 0.40165238377158896
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.18725530089001405,
+                "recall@100": 0.4287128591074934
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.13809149414848013,
+                "recall@100": 0.4102945252945252
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.16685129968750342,
+                "recall@100": 0.4320048771596759
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.1536899977203597,
+                "recall@100": 0.3973740958889473
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.19735629158432616,
+                "recall@100": 0.4270831472004724
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 2.220446049250313e-16
+          }
+        }
+      },
+      "sketch_vs_problem": {
+        "dev": {
+          "queries": 50,
+          "gold_groups": 23,
+          "mean_delta": 0.029236926768710366,
+          "query_bootstrap_95ci": [
+            0.00411734279161073,
+            0.05644892116456586
+          ],
+          "cluster_bootstrap_95ci": [
+            -0.002752511315913469,
+            0.05940216383065549
+          ],
+          "wins": 15,
+          "losses": 8
+        },
+        "test": {
+          "queries": 101,
+          "gold_groups": 27,
+          "mean_delta": 0.024048247402940513,
+          "query_bootstrap_95ci": [
+            0.004906351144938004,
+            0.04471389849642027
+          ],
+          "cluster_bootstrap_95ci": [
+            0.0015259665586150922,
+            0.04111366826244953
+          ],
+          "wins": 32,
+          "losses": 22
+        }
+      },
+      "elapsed_seconds_this_run": 2975.810198833933
+    },
+    "obliq": {
+      "dtype": "torch.float16",
+      "prefixes": {
+        "queries": "query: ",
+        "documents": "passage: "
+      },
+      "batch_size_limit": 16,
+      "padded_token_budget": 8192,
+      "variants": {
+        "baseline": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/obliq/47fd903f240b6734/vectors.npy",
+            "input_sha256": "daa0cb08e07ecc1c2e2a69a5cd4e73697c656544878205397370d036df31591c",
+            "shape": [
+              3508,
+              3072
+            ],
+            "max_tokens": 1024,
+            "max_input_tokens": 866,
+            "p95_input_tokens": 252.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 0,
+            "resumed_rows": 3508,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 0.006759541109204292
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/obliq/404e71e5ad764b37/vectors.npy",
+            "input_sha256": "7dd9b0ae598f99c379ea503237655459367db3f4778f107613c2418184a98ca3",
+            "shape": [
+              151,
+              3072
+            ],
+            "max_tokens": 512,
+            "max_input_tokens": 812,
+            "p95_input_tokens": 330.5,
+            "truncated_inputs": 1,
+            "newly_encoded": 0,
+            "resumed_rows": 151,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 0.00015512481331825256
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.13918149773545954,
+                "recall@100": 0.39921190020527775
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.17739859207151631,
+                "recall@100": 0.42729204416844085
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.12789131618084576,
+                "recall@100": 0.3838374913374914
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.1588662506366016,
+                "recall@100": 0.4068992328156416
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.14477069652487234,
+                "recall@100": 0.406822993704182
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.18657301852444452,
+                "recall@100": 0.4373874953331931
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 1.1102230246251565e-16
+          }
+        },
+        "problem": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/obliq/aa580aad28c357bf/vectors.npy",
+            "input_sha256": "6f86d819efc0fa6bb6e6cc1a81876afc68978e8ad0fcd5f78fff2d0404d232c7",
+            "shape": [
+              3508,
+              3072
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 868,
+            "p95_input_tokens": 253.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 0,
+            "resumed_rows": 3508,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 0.002069291193038225
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/obliq/0a3a339a1a94b656/vectors.npy",
+            "input_sha256": "530d823ec52d4da9f2937a55b811b28a862e8d490c2cd6762e006c6ec4dc0043",
+            "shape": [
+              151,
+              3072
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 767,
+            "p95_input_tokens": 286.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 0,
+            "resumed_rows": 151,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 0.00014366675168275833
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.15220522324413155,
+                "recall@100": 0.39249625143664896
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.19344488086165734,
+                "recall@100": 0.4198566958241881
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.13396411682437073,
+                "recall@100": 0.38697643797643794
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.16846432608269918,
+                "recall@100": 0.4086454084132103
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.16123547394698345,
+                "recall@100": 0.3952288323575454
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.20581149213836938,
+                "recall@100": 0.4254068381068505
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 1.1102230246251565e-16
+          }
+        },
+        "sketch": {
+          "documents": {
+            "path": "runs/sketch_control/embeddings/obliq/7c420cbb290992ee/vectors.npy",
+            "input_sha256": "d79da482db1c5355e296b1d296ac22d5977a4e990fc5ea4e375b86e647b3a5db",
+            "shape": [
+              3508,
+              3072
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 1993,
+            "p95_input_tokens": 989.0,
+            "truncated_inputs": 0,
+            "newly_encoded": 2009,
+            "resumed_rows": 1499,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 3257.200996916741
+          },
+          "queries": {
+            "path": "runs/sketch_control/embeddings/obliq/1c00e03b58207995/vectors.npy",
+            "input_sha256": "bd59e5d528cd8596a1162d8b7fd888ede10efd89eaf2ea0685fc86b255f911d5",
+            "shape": [
+              151,
+              3072
+            ],
+            "max_tokens": 8192,
+            "max_input_tokens": 1584,
+            "p95_input_tokens": 1017.5,
+            "truncated_inputs": 0,
+            "newly_encoded": 151,
+            "resumed_rows": 0,
+            "requested_batch_size_limit": 16,
+            "padded_token_budget": 8192,
+            "seconds_this_run": 479.27336741704494
+          },
+          "metrics": {
+            "all": {
+              "gold": {
+                "n": 151,
+                "ndcg@10": 0.1881021538045929,
+                "recall@100": 0.4565476108522466
+              },
+              "pooled": {
+                "n": 151,
+                "ndcg@10": 0.22831834835049747,
+                "recall@100": 0.48422995495581767
+              }
+            },
+            "dev": {
+              "gold": {
+                "n": 50,
+                "ndcg@10": 0.17682747196699242,
+                "recall@100": 0.46780284130284117
+              },
+              "pooled": {
+                "n": 50,
+                "ndcg@10": 0.2144666005016901,
+                "recall@100": 0.4895785056992486
+              }
+            },
+            "test": {
+              "gold": {
+                "n": 101,
+                "ndcg@10": 0.19368367946677123,
+                "recall@100": 0.4509757145895758
+              },
+              "pooled": {
+                "n": 101,
+                "ndcg@10": 0.23517564926574847,
+                "recall@100": 0.4815821575580793
+              }
+            },
+            "max_ndcg_error_vs_trec_eval": 2.220446049250313e-16
+          }
+        }
+      },
+      "sketch_vs_problem": {
+        "dev": {
+          "queries": 50,
+          "gold_groups": 23,
+          "mean_delta": 0.042863355142621726,
+          "query_bootstrap_95ci": [
+            -0.005429484140962849,
+            0.09187700741169423
+          ],
+          "cluster_bootstrap_95ci": [
+            -0.004922071365701307,
+            0.09323809850285486
+          ],
+          "wins": 20,
+          "losses": 8
+        },
+        "test": {
+          "queries": 101,
+          "gold_groups": 27,
+          "mean_delta": 0.032448205519787686,
+          "query_bootstrap_95ci": [
+            0.004866075969644759,
+            0.06118516668237634
+          ],
+          "cluster_bootstrap_95ci": [
+            -0.0005392830917367009,
+            0.057393184205064174
+          ],
+          "wins": 42,
+          "losses": 17
+        }
+      },
+      "elapsed_seconds_this_run": 3761.913870375138
+    }
+  },
+  "mps_memory_environment": {
+    "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.65",
+    "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.85"
+  }
+}
