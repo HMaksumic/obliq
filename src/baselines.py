@@ -7,9 +7,9 @@ import bm25s
 import numpy as np
 import Stemmer
 
-from common import evaluate, load, rank
+from common import DATA, TASK, evaluate, load, rank
 
-OUT = Path(__file__).resolve().parent.parent / "runs"
+OUT = Path(__file__).resolve().parent.parent / "runs" / ("" if TASK == "math" else TASK)
 OUT.mkdir(exist_ok=True)
 
 corpus, queries, excluded = load()
@@ -22,9 +22,12 @@ def report(name, scores):
     run = {q["_id"]: rank(scores[i], doc_ids, excluded.get(q["_id"], [])) for i, q in enumerate(queries)}
     json.dump(run, open(OUT / f"{name}.json", "w"))
     np.save(OUT / f"{name}_scores.npy", scores.astype(np.float32))
-    g, p = evaluate(run), evaluate(run, "qrels_pool.tsv")
-    print(f"{name:12s} gold ndcg@10={g['ndcg@10']:.3f} R@100={g['recall@100']:.3f} | "
-          f"pool ndcg@10={p['ndcg@10']:.3f} R@100={p['recall@100']:.3f} (n={g['n']})", flush=True)
+    g = evaluate(run)
+    pool = ""
+    if (DATA / "qrels_pool.tsv").exists():  # Writing ships gold qrels only
+        p = evaluate(run, "qrels_pool.tsv")
+        pool = f" | pool ndcg@10={p['ndcg@10']:.3f} R@100={p['recall@100']:.3f}"
+    print(f"{name:12s} gold ndcg@10={g['ndcg@10']:.3f} R@100={g['recall@100']:.3f}{pool} (n={g['n']})", flush=True)
 
 
 # BM25

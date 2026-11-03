@@ -1,0 +1,6 @@
+twitter, n=281 real queries
+BM25                                                 | nDCG@10 0.001  R@100 0.004  | pooled nDCG@10 0.003
+Dense Qwen3-Embedding-0.6B                           | nDCG@10 0.007  R@100 0.050  | pooled nDCG@10 0.011
+First stage (frozen)                                 | nDCG@10 0.015  R@100 0.113  | pooled nDCG@10 0.023
++ Qwen3-8B rerank (plain), by p(yes)                 | nDCG@10 0.056  R@100 0.113  | pooled nDCG@10 0.082
++ Qwen3-8B rerank (plain), RRF with first  [FROZEN]  | nDCG@10 0.041  R@100 0.113  | pooled nDCG@10 0.059

@@ -1,0 +1,11 @@
+math, n=151 real queries
+system                                               | nDCG@10  pooled  R@100 | $/query
+BM25                                                 |   0.059   0.072  0.191 | 
+Dense Qwen3-Embedding-0.6B                           |   0.114   0.141  0.308 | 
+[paper] Gemini-Embedding-2                           |   0.144   0.147      - |
+[paper] GPT-5.2 query rewriter                       |   0.142   0.185      - |
+[paper] GPT-5.2 multi-hop agent                      |   0.161   0.207      - |
+[paper] Oracle GPT-5.2 tournament                    |   0.279   0.329      - |
+Ours, no API: probes + dense                         |   0.163   0.198  0.370 | 0
+Ours: Sonnet sketch + taxonomy/probes first stage    |   0.213   0.249  0.472 | 0.0098
+  + sonnet rerank top 50  [FROZEN]                   |   0.229   0.269  0.472 | 0.1209
