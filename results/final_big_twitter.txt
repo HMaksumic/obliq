@@ -1,0 +1,17 @@
+twitter, n=281 real queries
+system                                               | nDCG@10  pooled  R@100 | $/query
+BM25                                                 |   0.001   0.003  0.004 | 
+Dense Qwen3-Embedding-0.6B                           |   0.007   0.011  0.050 | 
+[paper] Gemini-Embedding-2                           |   0.068   0.132      - |
+[paper] GPT-5.2 query rewriter                       |   0.066   0.139      - |
+[paper] GPT-5.2 multi-hop agent                      |   0.141   0.215      - |
+[paper] Oracle GPT-5.2 tournament                    |   0.331   0.436      - |
+Ours, no API: descriptions + tweets                  |   0.015   0.023  0.113 | 0
+Ours: + Sonnet example tweets                        |   0.028   0.038  0.154 | 0.0047
+  + haiku rerank top 100  [FROZEN]                   |   0.057   0.078  0.154 | 0.0173
+  + sonnet rerank top 100  [FROZEN]                  |   0.083   0.113  0.154 | 0.0358
+Ours: + Qwen3-8B screens top 1000 (local)            |   0.070   0.094  0.236 | 0.0047
+  + sonnet rerank top 100  [FROZEN, screened]        |   0.127   0.163  0.236 | 0.0359
+  + sonnet rerank top 100, implicit prompt  [FROZEN] |   0.169   0.206  0.236 | 0.0360
+    + opus orders top 30  [FROZEN, final]            |   0.198   0.252  0.236 | 0.0554
+[OBLIQ-IR paper, per user]                           |   0.177       -      - |

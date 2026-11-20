@@ -1,16 +1,19 @@
 """Shared data loading and evaluation for OBLIQ-Bench Math."""
 import json
 import math
+import os
 from collections import defaultdict
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "math"
+TASK = os.environ.get("OBLIQ_TASK", "math")
+DATA = Path(__file__).resolve().parent.parent / "data" / TASK
 
 
 def load():
     corpus = [json.loads(l) for l in open(DATA / "corpus.jsonl")]
     queries = [json.loads(l) for l in open(DATA / "queries.jsonl")]
-    excluded = json.load(open(DATA / "per_query_excluded_ids.json"))
+    ex = DATA / "per_query_excluded_ids.json"
+    excluded = json.load(open(ex)) if ex.exists() else {}
     return corpus, queries, excluded
 
 

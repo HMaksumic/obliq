@@ -105,7 +105,7 @@ class Annotator:
 def load_docs(args):
     if args.queries:
         from common import query_docs
-        corpus, sk_file = query_docs(), "query_sketches.jsonl"
+        corpus, sk_file = query_docs(), args.query_sketches
     else:
         corpus = [json.loads(l) for l in open(DATA / "corpus.jsonl")]
         sk_file = "sketches.jsonl"
@@ -169,4 +169,6 @@ if __name__ == "__main__":
     ap.add_argument("--sub", type=int, default=0)
     ap.add_argument("--nsub", type=int, default=1)
     ap.add_argument("--queries", action="store_true", help="annotate query problems instead")
+    ap.add_argument("--query-sketches", default="query_sketches.jsonl",
+                    help="query sketch file: Sonnet by default, or Qwen's (query_sketches_qwen.jsonl)")
     main(ap.parse_args())

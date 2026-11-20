@@ -1,0 +1,82 @@
+twitter_synth2 rep=qwen3 qrels=qrels_impl.tsv: 72122 docs, dim 1024, queries with gold 175 (8.2 gold/query), tune 87 / eval 88; verifier batches of 25, budget up to 100; query is a document: False
+
+== Exp 0: zero labels, first stage by representation (tune split)
+   raw                          nDCG@10 0.077  R@100 0.304
+   whitened, shrinkage 1.0      nDCG@10 0.065  R@100 0.268
+   whitened, shrinkage 0.3      nDCG@10 0.045  R@100 0.165
+   whitened, shrinkage 0.1      nDCG@10 0.036  R@100 0.133
+   whitened, shrinkage 0.03     nDCG@10 0.036  R@100 0.123
+   whitened, shrinkage 0.01     nDCG@10 0.042  R@100 0.115
+   chosen on tune: None; eval split: raw 0.070 / 0.247, chosen 0.070 / 0.247
+
+== Exp 2a: tune each method's hyperparameters (tune split, mean nDCG@10 at budget 100)
+   cascade   {"alpha": null}                                         nDCG@10 0.469  (@25 0.334)
+   cascade   {"alpha": 1.0}                                          nDCG@10 0.414  (@25 0.229)
+   cascade   {"alpha": 0.3}                                          nDCG@10 0.281  (@25 0.164)
+   cascade   {"alpha": 0.1}                                          nDCG@10 0.229  (@25 0.130)
+   cascade   {"alpha": 0.03}                                         nDCG@10 0.207  (@25 0.122)
+   cascade   {"alpha": 0.01}                                         nDCG@10 0.199  (@25 0.118)
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 0}                nDCG@10 0.500  (@25 0.335)
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 0.5}              nDCG@10 0.503  (@25 0.336)
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 1}                nDCG@10 0.458  (@25 0.323)
+   rocchio   {"alpha": null, "beta": 1, "gamma": 0}                  nDCG@10 0.497  (@25 0.336)
+   rocchio   {"alpha": null, "beta": 1, "gamma": 0.5}                nDCG@10 0.510  (@25 0.335)
+   rocchio   {"alpha": null, "beta": 1, "gamma": 1}                  nDCG@10 0.493  (@25 0.329)
+   rocchio   {"alpha": null, "beta": 2, "gamma": 0}                  nDCG@10 0.491  (@25 0.335)
+   rocchio   {"alpha": null, "beta": 2, "gamma": 0.5}                nDCG@10 0.503  (@25 0.334)
+   rocchio   {"alpha": null, "beta": 2, "gamma": 1}                  nDCG@10 0.502  (@25 0.328)
+   rocchio   {"alpha": null, "beta": 4, "gamma": 0}                  nDCG@10 0.485  (@25 0.332)
+   rocchio   {"alpha": null, "beta": 4, "gamma": 0.5}                nDCG@10 0.492  (@25 0.334)
+   rocchio   {"alpha": null, "beta": 4, "gamma": 1}                  nDCG@10 0.486  (@25 0.326)
+   nearest   {"alpha": null, "eta": 0.5}                             nDCG@10 0.503  (@25 0.333)
+   nearest   {"alpha": null, "eta": 1}                               nDCG@10 0.504  (@25 0.331)
+   nearest   {"alpha": null, "eta": 2}                               nDCG@10 0.493  (@25 0.330)
+   nearest   {"alpha": null, "eta": 4}                               nDCG@10 0.487  (@25 0.327)
+   logistic  {"alpha": null, "lam": 0.1, "cu": 0.01}                 nDCG@10 0.483  (@25 0.321)
+   logistic  {"alpha": null, "lam": 0.1, "cu": 0.1}                  nDCG@10 0.475  (@25 0.322)
+   logistic  {"alpha": null, "lam": 1, "cu": 0.01}                   nDCG@10 0.481  (@25 0.322)
+   logistic  {"alpha": null, "lam": 1, "cu": 0.1}                    nDCG@10 0.490  (@25 0.324)
+   logistic  {"alpha": null, "lam": 10, "cu": 0.01}                  nDCG@10 0.489  (@25 0.324)
+   logistic  {"alpha": null, "lam": 10, "cu": 0.1}                   nDCG@10 0.495  (@25 0.325)
+   logistic  {"alpha": null, "lam": 100, "cu": 0.01}                 nDCG@10 0.512  (@25 0.330)
+   logistic  {"alpha": null, "lam": 100, "cu": 0.1}                  nDCG@10 0.519  (@25 0.332)
+   thompson  {"alpha": null, "lam": 100, "cu": 0.1, "tau": 0.3}      nDCG@10 0.518
+   thompson  {"alpha": null, "lam": 100, "cu": 0.1, "tau": 1.0}      nDCG@10 0.382
+   chosen: {"cascade": {"alpha": null}, "rocchio": {"alpha": null, "beta": 1, "gamma": 0.5}, "nearest": {"alpha": null, "eta": 1}, "logistic": {"alpha": null, "lam": 100, "cu": 0.1}, "thompson": {"alpha": null, "lam": 100, "cu": 0.1, "tau": 0.3}} 
+
+== Exp 2b: eval split, chosen configurations, perfect verifier
+   method                             nDCG@10/found @25   nDCG@10/found @50   nDCG@10/found @75   nDCG@10/found @100   R@100@100
+   cascade (today: raw first stage)     0.227 / 0.123      0.281 / 0.179      0.328 / 0.227      0.363 / 0.247     0.341
+   cascade                              0.227 / 0.123      0.281 / 0.179      0.328 / 0.227      0.363 / 0.247     0.341
+   rocchio                              0.222 / 0.123      0.308 / 0.194      0.361 / 0.246      0.398 / 0.286     0.367
+   nearest                              0.233 / 0.123      0.290 / 0.188      0.342 / 0.229      0.384 / 0.268     0.377
+   logistic                             0.233 / 0.123      0.299 / 0.196      0.351 / 0.242      0.402 / 0.286     0.398
+   thompson                             0.233 / 0.123      0.286 / 0.166      0.331 / 0.223      0.387 / 0.271     0.387
+
+   paired bootstrap vs today's cascade at budget 100 (eval, 88 queries, 10k resamples):
+   cascade                            +0.000 [+0.000, +0.000]  better on 0, worse on 0
+   rocchio                            +0.034 [-0.000, +0.070]  better on 26, worse on 14
+   nearest                            +0.021 [+0.001, +0.043]  better on 17, worse on 9
+   logistic                           +0.038 [+0.013, +0.065]  better on 23, worse on 8
+   thompson                           +0.024 [-0.019, +0.068]  better on 24, worse on 22
+
+== Exp 2c: noisy verifier (eval split; same noise draws for every method)
+   miss 20%, false alarm 1%: today's cascade 0.285 | rocchio 0.285 (+0.000 [-0.035, +0.035]) | logistic 0.288 (+0.003 [-0.026, +0.033]) | thompson 0.276 (-0.009 [-0.048, +0.031])
+   miss 40%, false alarm 3%: today's cascade 0.192 | rocchio 0.200 (+0.008 [-0.020, +0.036]) | logistic 0.169 (-0.023 [-0.047, +0.001]) | thompson 0.154 (-0.038 [-0.064, -0.009])
+
+== Exp 1: ceiling with oracle positives (half of each query's gold as positives, other half retrieved; all queries)
+   prior only   nDCG@10 0.055  R@100 0.259  (238 half-splits)
+   rocchio      nDCG@10 0.119  R@100 0.410  (238 half-splits)
+   nearest      nDCG@10 0.120  R@100 0.397  (238 half-splits)
+   logistic     nDCG@10 0.156  R@100 0.473  (238 half-splits)
+
+per-query results: runs/twitter_synth2/qac_sim_qwen3.json; 697s
+twitter_synth2, eval split (88 queries): 257 of 673 gold (38%) lie in the seed's 30-NN + seed (31 of 72122 tweets per query)
+
+   method                             gold found  inside 30-NN  outside
+   cascade (today: raw first stage)          185            55      130
+   cascade                                   185            55      130
+   rocchio                                   218            69      149
+   nearest                                   210            72      138
+   logistic                                  219            72      147
+   thompson                                  205            70      135

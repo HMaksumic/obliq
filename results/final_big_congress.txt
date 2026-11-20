@@ -1,0 +1,28 @@
+system                                           | nDCG@10  R@10  R@100  R@1000 | $/query   (congress, n=254)
+bm25                                             |   0.004 0.008  0.031  0.094 | 
+qwen3-0.6b                                       |   0.002 0.004  0.047  0.102 | 
+first stage: base                                |   0.019 0.024  0.047  0.098 | 
+first stage: hyde                                |   0.166 0.232  0.299  0.406 | 
+  + sonnet aligned rerank top 50                 |   0.248 0.264  0.299  0.406 | 0.0700
+first stage: desc                                |   0.007 0.016  0.063  0.138 | 
+first stage: descsym                             |   0.018 0.035  0.075  0.138 | 
+first stage: text+desc                           |   0.023 0.043  0.083  0.138 | 
+first stage: hyde+desc                           |   0.175 0.240  0.307  0.449 | 
+first stage: base+hyde+desc                      |   0.160 0.217  0.280  0.394 | 
+
+frozen system: Sonnet HyDE ($0.0084/query) + Sonnet aligned rerank top 50 ($0.0700) = .248 gold nDCG@10, $0.0784/query online
+[paper] Gemini-Embedding-2 .059 | LateOn .083 | GPT-5.2 agent .183 | Oracle .913
+[OBLIQ-IR] .281
+
+=== Second real Congress scoring (2026-11-03): retrieval cascade, frozen config runs/congress_cascade_FROZEN.md ===
+after stage                            | nDCG@10   R@10  R@100  R@1000  R@10000   (congress, n=254)
+0: dense+BM25+rewrite                  |   0.166  0.232  0.299   0.406    0.654
+1: Qwen3-Reranker-0.6B on top 5000     |   0.146  0.177  0.272   0.366    0.654
+2: Qwen3-8B on top 1000                |   0.209  0.256  0.331   0.366    0.654
+  + sonnet aligned rerank top 50       |   0.286  0.303  0.331   0.366   ($0.0692 Sonnet + $0.0084 rewrite = $0.078/query)
+local GPU: ~1.6-2.6 V100-min/query stage 1, ~1.5-1.9 V100-min/query stage 2 (shared GPUs).
+Earlier frozen run (hyde -> Sonnet top 50): 0.248. OBLIQ-IR 0.281, GPT-5.2 agent 0.183.
+Diagnosis (post hoc, not used for tuning): stage 1 HURT on real queries (synthetic pilot: R@1000 .646 -> .800).
+  gold at stage-0 rank 101-1000: 27 queries, stage 1 worsened 26, 11 pushed out of top 1000.
+  gold at stage-0 rank 1001-5000: 43 queries, 1 lifted into top 1000.
+  The 0.6B reranker is near-random on real misremembered posts; all the gain comes from the 8B stage + Sonnet.

@@ -1,0 +1,72 @@
+
+congress_synth2: 1304 hearings, passages per hearing median 86, p90 320
+
+=== congress_synth2: 212 queries with gold (qrels.tsv), 213650 docs, 1.0 gold/query; seeds = top 100, kNN k=10
+
+-- first stage: base (post: dense+BM25)
+   ranking top     10: recall 0.047
+   ranking top    100: recall 0.108
+   ranking top   1000: recall 0.316
+   ranking top  10000: recall 0.656
+         kNN text 1 hop: |E|    921  recall 0.146   | ranking top    921: 0.302
+         kNN text 2 hop: |E|   4799  recall 0.208   | ranking top   4799: 0.533
+         kNN desc 1 hop: |E|   1027  recall 0.127   | ranking top   1027: 0.321
+         kNN desc 2 hop: |E|   5920  recall 0.170   | ranking top   5920: 0.566
+      adjacent ±3 1 hop: |E|    649  recall 0.137   | ranking top    649: 0.264
+      adjacent ±3 2 hop: |E|   1159  recall 0.142   | ranking top   1159: 0.335
+   gold missing from top 1000: 145 (68%); their rank: median 10420, p25 3397, p75 22375
+
+-- first stage: Qwen rewrite (honest)
+   ranking top     10: recall 0.203
+   ranking top    100: recall 0.349
+   ranking top   1000: recall 0.585
+   ranking top  10000: recall 0.882
+         kNN text 1 hop: |E|    867  recall 0.410   | ranking top    867: 0.552
+         kNN text 2 hop: |E|   4351  recall 0.486   | ranking top   4351: 0.783
+         kNN desc 1 hop: |E|   1016  recall 0.373   | ranking top   1016: 0.585
+         kNN desc 2 hop: |E|   5990  recall 0.448   | ranking top   5990: 0.830
+      adjacent ±3 1 hop: |E|    627  recall 0.382   | ranking top    627: 0.524
+      adjacent ±3 2 hop: |E|   1106  recall 0.387   | ranking top   1106: 0.590
+   gold missing from top 1000: 88 (42%); their rank: median 4613, p25 2822, p75 16202
+
+-- first stage: Sonnet rewrite (self-inverted)
+   ranking top     10: recall 0.642
+   ranking top    100: recall 0.797
+   ranking top   1000: recall 0.901
+   ranking top  10000: recall 0.958
+         kNN text 1 hop: |E|    799  recall 0.811   | ranking top    799: 0.887
+         kNN text 2 hop: |E|   3897  recall 0.835   | ranking top   3897: 0.943
+         kNN desc 1 hop: |E|    975  recall 0.816   | ranking top    975: 0.896
+         kNN desc 2 hop: |E|   5646  recall 0.840   | ranking top   5646: 0.953
+      adjacent ±3 1 hop: |E|    597  recall 0.816   | ranking top    597: 0.877
+      adjacent ±3 2 hop: |E|   1039  recall 0.825   | ranking top   1039: 0.901
+   gold missing from top 1000: 21 (10%); their rank: median 5107, p25 2100, p75 15162
+   base (post: dense+BM25): gold passage missing from top 100 in 189 queries; its hearing IS in the top 100 for 44 (23%)
+   Qwen rewrite (honest): gold passage missing from top 100 in 138 queries; its hearing IS in the top 100 for 51 (37%)
+   Sonnet rewrite (self-inverted): gold passage missing from top 100 in 43 queries; its hearing IS in the top 100 for 12 (28%)
+
+=== twitter_synth2: 175 queries with gold (qrels_impl.tsv), 72122 docs, 8.2 gold/query; seeds = top 100, kNN k=10
+
+-- first stage: dense+gloss
+   ranking top     10: recall 0.102
+   ranking top    100: recall 0.402
+   ranking top   1000: recall 0.776
+   ranking top  10000: recall 0.965
+         kNN text 1 hop: |E|    742  recall 0.617   | ranking top    742: 0.736
+         kNN text 2 hop: |E|   3250  recall 0.728   | ranking top   3250: 0.877
+        kNN gloss 1 hop: |E|    719  recall 0.572   | ranking top    719: 0.733
+        kNN gloss 2 hop: |E|   3017  recall 0.678   | ranking top   3017: 0.872
+   gold missing from top 1000: 305 (21%); their rank: median 2811, p25 1563, p75 5465
+
+-- first stage: dense+gloss+Sonnet example tweets
+   ranking top     10: recall 0.120
+   ranking top    100: recall 0.505
+   ranking top   1000: recall 0.881
+   ranking top  10000: recall 0.982
+         kNN text 1 hop: |E|    688  recall 0.693   | ranking top    688: 0.825
+         kNN text 2 hop: |E|   2939  recall 0.763   | ranking top   2939: 0.937
+        kNN gloss 1 hop: |E|    765  recall 0.669   | ranking top    765: 0.845
+        kNN gloss 2 hop: |E|   3262  recall 0.744   | ranking top   3262: 0.941
+   gold missing from top 1000: 170 (12%); their rank: median 2825, p25 1398, p75 5177
+   gold clustering, text: other gold in a gold doc's 100-NN 0.239 (chance 0.0014); gold-gold cos 0.619 vs gold-random 0.439
+   gold clustering, gloss: other gold in a gold doc's 100-NN 0.147 (chance 0.0014); gold-gold cos 0.714 vs gold-random 0.563

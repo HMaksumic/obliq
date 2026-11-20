@@ -1,0 +1,550 @@
+{
+ "families": [
+  {
+   "family": "Iran as a Longstanding Threat (Pro-War Justification)",
+   "stances": [
+    {
+     "name": "Iran Has Been at War With Us for Decades",
+     "definition": "Argues the conflict is not new: Iran has waged war on the US since 1979 through the hostage crisis, the Beirut bombing, proxy attacks on troops and 'Death to America' chants, so striking it is overdue retaliation."
+    },
+    {
+     "name": "Nuclear Threat Required Preemption",
+     "definition": "Claims Iran was close to or determined to get a nuclear weapon it would use on the US or Israel, so waiting for an 'imminent' threat would have been too late."
+    },
+    {
+     "name": "Top Terror Sponsor Must Be Dismantled",
+     "definition": "Justifies the war because Iran is the world's leading state sponsor of terrorism, arming Hezbollah, Hamas and the Houthis, so destroying the regime benefits the whole world."
+    },
+    {
+     "name": "Regime's Massacre of Its Own People Justifies Action",
+     "definition": "Cites the regime's killing of tens of thousands of protesters as the moral case for the strikes and accuses critics of ignoring those victims."
+    },
+    {
+     "name": "Trump Has Always Opposed Iran",
+     "definition": "Argues the war reflects Trump's own decades-long stance on Iran, shown in old interviews, and not Israeli pressure."
+    },
+    {
+     "name": "Strike While the Enemy Is Weak",
+     "definition": "Argues the US was right to hit Iran while it was weakened, before it became a nuclear power that could no longer be attacked, as happened with North Korea."
+    }
+   ]
+  },
+  {
+   "family": "Israel Dragged the US Into War",
+   "stances": [
+    {
+     "name": "War for Israel, Not America",
+     "definition": "Asserts the US is fighting Iran on Israel's behalf or under Netanyahu's pressure, and that the war serves Israeli interests rather than American ones."
+    },
+    {
+     "name": "Israel Lobby Bought the Politicians",
+     "definition": "Claims AIPAC, pro-Israel donors such as Adelson, or lobby money control US politicians and pushed them into war."
+    },
+    {
+     "name": "Envoys Were Israeli Assets",
+     "definition": "Claims Kushner, Witkoff or other Trump envoys acted as Israeli assets who sabotaged a near-deal with Iran to pull the US into war."
+    },
+    {
+     "name": "Israel Blackmails Trump",
+     "definition": "Alleges Israel or Mossad holds kompromat, such as Epstein-related material, that forced Trump to attack Iran."
+    },
+    {
+     "name": "Greater Israel Project",
+     "definition": "Frames the war as one step in an Israeli plan to dominate or annex the region, in which Iran is the last obstacle before Arab states or Turkey become targets."
+    },
+    {
+     "name": "Israel Kills the Negotiators",
+     "definition": "Argues Israel deliberately assassinates Iranian officials such as Larijani, or negotiators as in Doha, to destroy any diplomatic exit and prolong the war."
+    },
+    {
+     "name": "Rejecting the Israel-Dragged-Us Thesis",
+     "definition": "Disputes that Israel pushed the US into war, saying the US fought with Israel for its own interests, and calls the claim simplistic, conspiratorial or antisemitic."
+    }
+   ]
+  },
+  {
+   "family": "Illegality and Absence of Threat",
+   "stances": [
+    {
+     "name": "No Imminent Threat",
+     "definition": "Asserts Iran posed no imminent threat to the US, often citing intelligence officials or the absence of evidence, so the war was unjustified."
+    },
+    {
+     "name": "Illegal Unprovoked Aggression",
+     "definition": "Labels the US-Israeli attack an illegal, unprovoked war of aggression that violates Iran's sovereignty and international law."
+    },
+    {
+     "name": "Unconstitutional Without Congress",
+     "definition": "Objects that Trump launched and funds the war without a congressional vote or War Powers authorization."
+    },
+    {
+     "name": "Diplomacy Was Working",
+     "definition": "Argues the US abandoned a working deal, such as the JCPOA, or attacked in the middle of nearly successful negotiations, so Washington chose war over diplomacy."
+    },
+    {
+     "name": "Nuclear Double Standard",
+     "definition": "Points out that Israel holds undeclared nukes outside the NPT while Iran had no weapon or allowed inspections, exposing hypocrisy in the nuclear justification."
+    },
+    {
+     "name": "US Created This Problem Historically",
+     "definition": "Traces the conflict to past US or UK meddling in Iran, such as the 1953 coup, the Shah or regime-change policies, to argue the US is the long-term aggressor."
+    }
+   ]
+  },
+  {
+   "family": "Joe Kent Resignation Debate",
+   "stances": [
+    {
+     "name": "Kent Is a Truth-Telling Patriot",
+     "definition": "Praises Joe Kent's resignation as courageous and treats his claims of no imminent threat and Israeli pressure as vindicated."
+    },
+    {
+     "name": "Kent Is a Flip-Flopper or Opportunist",
+     "definition": "Attacks Kent as a hypocrite, opportunist or traitor, citing his earlier calls to bomb Iran or saying he lacked full intelligence."
+    },
+    {
+     "name": "Antisemitism Smear Against Kent Is Absurd",
+     "definition": "Condemns efforts to label Kent or other war critics antisemitic for naming Israel's role."
+    }
+   ]
+  },
+  {
+   "family": "Hidden Motives Behind the War",
+   "stances": [
+    {
+     "name": "Epstein Distraction",
+     "definition": "Claims the war was started or is being prolonged to distract from the Epstein files or Trump's alleged crimes."
+    },
+    {
+     "name": "Oil and Resource Grab",
+     "definition": "Argues the war is really about seizing Iranian oil and resources, part of a pattern that includes Venezuela, rather than security."
+    },
+    {
+     "name": "Profits for Arms Makers and Elites",
+     "definition": "Claims defense contractors, weapons testing or elite financial interests are the real beneficiaries and drivers of the war."
+    },
+    {
+     "name": "Political Timing and Ratings",
+     "definition": "Suggests the war was launched for domestic political gain, such as boosting ratings, influencing midterms or burying unfavorable news."
+    },
+    {
+     "name": "Really About China and Russia",
+     "definition": "Approvingly frames the war as a strategic move to cut China's and Russia's oil supply and blunt their power."
+    }
+   ]
+  },
+  {
+   "family": "Economic Fallout",
+   "stances": [
+    {
+     "name": "Ordinary People Pay at the Pump",
+     "definition": "Blames Trump's war for rising gas, food and living costs that ordinary Americans or others now bear."
+    },
+    {
+     "name": "Billions Wasted Abroad",
+     "definition": "Contrasts the war's daily billions with unmet domestic needs such as health, schools and housing, arguing the money should be spent at home."
+    },
+    {
+     "name": "Bystander Nations Suffer",
+     "definition": "Highlights how countries uninvolved in the war, such as India, Kenya and Japan, suffer fuel shortages and price shocks from it."
+    },
+    {
+     "name": "US Barely Depends on Hormuz",
+     "definition": "Argues the US is energy self-sufficient and gets little oil through Hormuz, so the disruption mainly hurts Asia and Europe."
+    },
+    {
+     "name": "Recession and Energy Crisis Ahead",
+     "definition": "Predicts the oil shock will trigger global recession, stagflation, rationing or an unprecedented energy crisis."
+    },
+    {
+     "name": "Petrodollar Under Threat",
+     "definition": "Claims the war is accelerating de-dollarization, through yuan oil trade or Iranian tolls, and endangering US financial dominance."
+    }
+   ]
+  },
+  {
+   "family": "Strait of Hormuz and the Allies",
+   "stances": [
+    {
+     "name": "Freeloading Allies Owe Us",
+     "definition": "Condemns NATO, European or Asian allies for refusing to help secure Hormuz, calling them ungrateful freeloaders who benefit most from the strait."
+    },
+    {
+     "name": "Allies Rightly Refuse",
+     "definition": "Defends allies' refusal because the US started the war unilaterally without consulting them and NATO is a defensive alliance that has not been attacked."
+    },
+    {
+     "name": "Mocking Trump's Hormuz Flip-Flops",
+     "definition": "Ridicules Trump's shifting claims about Hormuz (we don't need help, then we need help, then the allies are useless) as begging or incoherence."
+    },
+    {
+     "name": "Seize the Strait and Charge Tolls",
+     "definition": "Proposes that the US take control of Hormuz or Kharg Island and charge or punish countries that refused to help."
+    },
+    {
+     "name": "Leave or Rethink NATO",
+     "definition": "Argues the allies' Hormuz refusal shows NATO is useless and the US should withdraw from or downgrade the alliance."
+    },
+    {
+     "name": "Let Users Police the Strait",
+     "definition": "Supports Trump's idea of finishing off Iran and leaving Hormuz security to the oil-importing countries that depend on it."
+    },
+    {
+     "name": "Iran's Hormuz Leverage Is a Masterstroke",
+     "definition": "Portrays Iran's selective closure, tolls or friendly-only passage of Hormuz as a brilliant strategy that defeats sanctions and US power."
+    },
+    {
+     "name": "Hormuz Closure Was Foreseeable",
+     "definition": "Argues the administration had no plan for the entirely predictable Iranian closure of Hormuz, showing gross negligence."
+    }
+   ]
+  },
+  {
+   "family": "US-Israel Military Dominance",
+   "stances": [
+    {
+     "name": "Iran Is Being Crushed",
+     "definition": "Asserts US and Israeli strikes have decimated Iran's leadership, missiles, navy and air defenses, leaving it near defeat."
+    },
+    {
+     "name": "Israeli Intelligence Supremacy",
+     "definition": "Celebrates Israel's ability to assassinate Iranian officials one after another, often mocking that Iran cannot kill a single Israeli commander."
+    },
+    {
+     "name": "Iran's Strikes Are Feeble",
+     "definition": "Dismisses Iranian missile attacks as mostly intercepted, ineffective or proof of the regime's weakness."
+    },
+    {
+     "name": "Decapitation Will Topple the Regime",
+     "definition": "Argues killing top leaders will cause the regime to collapse or spark a successful popular uprising."
+    }
+   ]
+  },
+  {
+   "family": "Iran Winning or US Quagmire",
+   "stances": [
+    {
+     "name": "Iran Is Winning, US Is a Paper Tiger",
+     "definition": "Claims Iran is defeating or humiliating the US and Israel, citing Trump's appeals for help as proof of American weakness."
+    },
+    {
+     "name": "Another Vietnam or Iraq",
+     "definition": "Warns the war is becoming an endless quagmire with no exit, and that ground troops would turn Iran into a graveyard."
+    },
+    {
+     "name": "Decapitation Is Futile",
+     "definition": "Argues assassinating leaders won't win because Iran was built to absorb leadership losses, replacements are ready, and killings only radicalize it."
+    },
+    {
+     "name": "Israel Is Being Devastated",
+     "definition": "Claims Iranian missiles are overwhelming Israeli air defenses and causing heavy damage that Israel hides."
+    },
+    {
+     "name": "Losses Are Being Covered Up",
+     "definition": "Alleges the US government or media conceal American casualties, destroyed assets or the true state of the war."
+    },
+    {
+     "name": "Planless and Incompetent War",
+     "definition": "Characterizes the campaign as poorly planned and executed, with no evacuation, supply or endgame strategy."
+    }
+   ]
+  },
+  {
+   "family": "Iran's Attacks on Gulf States",
+   "stances": [
+    {
+     "name": "Gulf Hosts Are Complicit",
+     "definition": "Justifies Iranian strikes on Gulf states because they host US bases or let their airspace be used against Iran."
+    },
+    {
+     "name": "Iran Wrongly Hits Neighbors",
+     "definition": "Condemns Iran for attacking Gulf civilians and neighbors not party to the war instead of its actual enemies."
+    },
+    {
+     "name": "Gulf Rulers Betray Muslims",
+     "definition": "Attacks Gulf monarchies as traitors or Zionist puppets for siding with or staying silent about US-Israeli attacks on Iran and Gaza."
+    },
+    {
+     "name": "Gulf Should Side With Iran",
+     "definition": "Urges Gulf states to align with Iran or expel US bases, arguing that only then will the region have peace."
+    },
+    {
+     "name": "Iran's Attacks Backfire",
+     "definition": "Argues Iran's strikes are pushing Gulf states closer to Israel and the US and toward demanding the regime be dismantled."
+    }
+   ]
+  },
+  {
+   "family": "Energy Infrastructure Escalation",
+   "stances": [
+    {
+     "name": "South Pars Strike Was Reckless",
+     "definition": "Condemns the strike on Iran's gas fields as a dangerous escalation that risks a global energy catastrophe."
+    },
+    {
+     "name": "Israel Is Baiting Iran Into the Gulf",
+     "definition": "Claims Israel hit Iranian energy deliberately to provoke retaliation on Gulf energy, so that the world blames Iran or the war expands."
+    },
+    {
+     "name": "Energy Strike Was Justified Pressure",
+     "definition": "Defends hitting Iran's energy sector as a legitimate way to cut regime revenue and force concessions."
+    },
+    {
+     "name": "Iran's Energy Retaliation Is Legitimate",
+     "definition": "Supports Iran's threats against Gulf or Israeli energy sites as fair tit-for-tat self-defense."
+    }
+   ]
+  },
+  {
+   "family": "Civilian Harm and Moral Accounting",
+   "stances": [
+    {
+     "name": "US-Israel Kill Children",
+     "definition": "Condemns the US and Israel for killing Iranian civilians, especially the schoolgirls in the Minab school strike, as war crimes."
+    },
+    {
+     "name": "Iran Targets Civilians, We Are Precise",
+     "definition": "Contrasts Iran's indiscriminate attacks on civilians, such as cluster munitions on Israeli cities, with claimed US-Israeli precision against combatants."
+    },
+    {
+     "name": "Iran Fights Cleaner Than Israel",
+     "definition": "Claims Iran warns before strikes or hits only military targets, while Israel and the US deliberately kill civilians."
+    },
+    {
+     "name": "Selective Outrage Favors Israel",
+     "definition": "Accuses Western media, the UN or politicians of a double standard that ignores Iranian, Lebanese or Gazan victims while mourning Israelis."
+    },
+    {
+     "name": "Critics Ignore Regime Crimes",
+     "definition": "Accuses war critics of ignoring Israeli victims or the regime's own atrocities while condemning only Israel and the US."
+    },
+    {
+     "name": "Israel Deserves It for Gaza",
+     "definition": "Frames Iranian strikes on Israel as deserved payback for Gaza and Lebanon."
+    },
+    {
+     "name": "Infrastructure Strikes Hurt the People",
+     "definition": "Argues that bombing Iran's energy and civilian infrastructure harms ordinary Iranians rather than the regime, voiced both by anti-war users and by regime opponents."
+    }
+   ]
+  },
+  {
+   "family": "Pro-Iran Resistance",
+   "stances": [
+    {
+     "name": "Iran's Right to Self-Defense",
+     "definition": "Asserts Iran is legitimately defending itself against aggression and its retaliation is lawful."
+    },
+    {
+     "name": "Glorifying Iran's Courage",
+     "definition": "Praises Iran as heroic, honorable and unbowed, often through 'Long live Iran' or martyrdom rhetoric."
+    },
+    {
+     "name": "Cheering Israel's Destruction",
+     "definition": "Celebrates Iranian hits on Israel or wishes for Israel to be wiped out or reduced to rubble."
+    },
+    {
+     "name": "Iran Should Hit Harder",
+     "definition": "Urges Iran to escalate, stop holding back, or strike Israeli and US targets more forcefully, often expressing disappointment."
+    },
+    {
+     "name": "Muslim Duty to Support Iran",
+     "definition": "Calls on Muslims or Muslim states to stand with Iran against the US and Israel as a religious or communal obligation."
+    },
+    {
+     "name": "US and Israel Are the Real Terrorists",
+     "definition": "Frames the US and Israel as the true terrorist or imperialist powers, citing their record of wars and regime changes."
+    },
+    {
+     "name": "Nukes Are the Only Deterrent",
+     "definition": "Argues the war proves countries need nuclear weapons, noting North Korea is not attacked, and that Iran should have built a bomb."
+    }
+   ]
+  },
+  {
+   "family": "Iranian Regime-Change Supporters",
+   "stances": [
+    {
+     "name": "Thank You Trump and Netanyahu",
+     "definition": "Expresses gratitude from Iranians or their supporters to the US and Israel for striking the regime, claiming Iranians celebrate."
+    },
+    {
+     "name": "Reza Pahlavi Is Iran's Choice",
+     "definition": "Promotes Reza Pahlavi as the legitimate leader of a transition and the people's chosen alternative."
+    },
+    {
+     "name": "End the Internet Blackout",
+     "definition": "Pleads for help, such as Starlink, to break Iran's internet and communications blackout so Iranians can connect and be heard."
+    },
+    {
+     "name": "Regime Change or Failure",
+     "definition": "Insists the war must continue until the Islamic Republic falls and that anything less would be a disaster."
+    }
+   ]
+  },
+  {
+   "family": "Regime-Change Skepticism",
+   "stances": [
+    {
+     "name": "Regime Change Will Backfire",
+     "definition": "Argues foreign-imposed regime change will fail or produce chaos and civil war, as in Iraq, Libya and Afghanistan."
+    },
+    {
+     "name": "Pahlavi Is a Foreign Puppet",
+     "definition": "Dismisses Reza Pahlavi and the diaspora opposition as illegitimate Western or Israeli puppets without support inside Iran."
+    },
+    {
+     "name": "Balkanization Agenda",
+     "definition": "Warns the real aim is to fragment Iran along ethnic lines, for example Kurdish or Azeri, or to turn it into another Syria."
+    }
+   ]
+  },
+  {
+   "family": "Israel, Jews and Antisemitism",
+   "stances": [
+    {
+     "name": "Conspiratorial Anti-Jewish Claims",
+     "definition": "Blames Jews collectively for the war or world events, using conspiratorial or dehumanizing language."
+    },
+    {
+     "name": "Antisemitism Charge Is Weaponized",
+     "definition": "Argues accusations of antisemitism are used to silence legitimate criticism of Israel and of the war."
+    },
+    {
+     "name": "War Critics Are Antisemites",
+     "definition": "Labels opponents of the war or critics of Israel as antisemites, Iran apologists or sufferers of Trump derangement syndrome."
+    },
+    {
+     "name": "Israel Is a Terrorist Genocidal State",
+     "definition": "Denounces Israel as an apartheid, terrorist or genocidal state whose actions in Iran continue its crimes in Gaza and Lebanon."
+    },
+    {
+     "name": "Stand With Israel Against Evil",
+     "definition": "Affirms Israel as a vital ally on the right side of a fight against Islamist terror."
+    }
+   ]
+  },
+  {
+   "family": "Religious and Prophetic Framing",
+   "stances": [
+    {
+     "name": "End-Times Prophecy Fulfilled",
+     "definition": "Interprets the Israel-Iran war as fulfilled biblical prophecy signaling Christ's return and calling believers to repentance."
+    },
+    {
+     "name": "Israel Persecutes Christians",
+     "definition": "Claims Israel mistreats Christians, for example by closing the Church of the Holy Sepulchre at Easter, while Iran tolerates churches."
+    },
+    {
+     "name": "Islamic Martyrdom and Jihad",
+     "definition": "Frames the war in Islamic terms such as martyrdom, jihad, or Husayn against Yazid, casting Iran's fight as sacred."
+    }
+   ]
+  },
+  {
+   "family": "Neutrality, Isolationism and Peace",
+   "stances": [
+    {
+     "name": "Both Sides Are Criminals",
+     "definition": "Condemns Iran and Israel (and/or the US) equally and refuses to support either side."
+    },
+    {
+     "name": "Not Our War, America First",
+     "definition": "Argues the US should stay out of or leave a conflict that is not America's business and bring the troops home."
+    },
+    {
+     "name": "Stop the War Now",
+     "definition": "Calls for an immediate ceasefire, de-escalation or return to negotiations to stop the killing."
+    },
+    {
+     "name": "Why Is My Country Involved?",
+     "definition": "Questions why the poster's own uninvolved country or its people are taking sides in or paying for a distant war."
+    }
+   ]
+  },
+  {
+   "family": "US Domestic Politics",
+   "stances": [
+    {
+     "name": "Trump Betrayed No-New-Wars Promise",
+     "definition": "Accuses Trump of betraying MAGA voters and his antiwar campaign promises by starting the Iran war."
+    },
+    {
+     "name": "Democrats Side With the Enemy",
+     "definition": "Accuses Democrats, the left or the media of rooting for Iran or opposing the war out of anti-Americanism or hatred of Trump."
+    },
+    {
+     "name": "GOP Will Pay at the Midterms",
+     "definition": "Predicts the war will cost Republicans the midterms or damage Trump politically."
+    },
+    {
+     "name": "Trump Is Unfit and Dishonest",
+     "definition": "Attacks Trump personally as a liar, incompetent, senile or criminal whose leadership of the war is disastrous."
+    },
+    {
+     "name": "The Public Opposes This War",
+     "definition": "Cites polls or public sentiment to argue most people oppose the war, contrary to their leaders."
+    }
+   ]
+  },
+  {
+   "family": "Wider Geopolitical Stakes",
+   "stances": [
+    {
+     "name": "China and Russia Are the Winners",
+     "definition": "Argues China and Russia benefit most from the war while the US weakens itself."
+    },
+    {
+     "name": "Russia Is Arming Iran",
+     "definition": "Highlights Russian intelligence and weapons support for Iran, or Moscow profiting from high oil prices, as a central factor in the war."
+    },
+    {
+     "name": "End of American Hegemony",
+     "definition": "Claims the war marks or accelerates the decline of the US empire and its global dominance."
+    },
+    {
+     "name": "Ukraine Linkage",
+     "definition": "Ties the Iran war to Ukraine, through parallels between Russia and Iran, Ukraine aligning with Israel, or trading help on Hormuz for Ukraine aid."
+    },
+    {
+     "name": "Who Is Next?",
+     "definition": "Fears or predicts the US will target further countries, such as Cuba, Greenland or the poster's own, after Venezuela and Iran."
+    }
+   ]
+  },
+  {
+   "family": "Conspiracies and Information War",
+   "stances": [
+    {
+     "name": "Netanyahu Is Dead or AI",
+     "definition": "Claims Netanyahu has died or been replaced by an AI avatar and that this is being concealed."
+    },
+    {
+     "name": "False Flag Coming",
+     "definition": "Warns the US or Israel will stage or has staged a false-flag attack to blame Iran and justify escalation."
+    },
+    {
+     "name": "Fake Footage and Propaganda",
+     "definition": "Asserts that circulating war videos or claims are fabricated propaganda or bot content meant to manipulate perceptions."
+    }
+   ]
+  },
+  {
+   "family": "South Asian Angles",
+   "stances": [
+    {
+     "name": "Pakistan's Rulers Betrayed Iran",
+     "definition": "Accuses Pakistan's government or army of siding with the US, Israel or Saudi Arabia against Iran, or of being American puppets."
+    },
+    {
+     "name": "India's Diplomacy Secured Passage",
+     "definition": "Credits Modi or Indian diplomacy for getting Indian tankers safely through Hormuz, or defends India's balancing act."
+    },
+    {
+     "name": "Taliban Silence Exposes Alignment",
+     "definition": "Claims the Taliban's failure to condemn the attack on Iran reveals alignment with Israel or the US."
+    }
+   ]
+  }
+ ]
+}

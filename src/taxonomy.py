@@ -169,30 +169,32 @@ def top3(P):
     return V
 
 
-def matrices(source, doc_ids, queries, n_mp):
+def matrices(source, doc_ids, queries, n_mp, qtag="q_qwen3-8b_tax"):
     if source == "sonnet":
         Ld, Lq = labels("corpus", n_mp), labels("queries", n_mp)
         D = np.stack([Ld.get(d, np.zeros(n_mp)) for d in doc_ids])
         Q = np.stack([Lq.get(q["_id"], np.zeros(n_mp)) for q in queries])
         return D, Q, np.array([d in Ld for d in doc_ids])
     P = np.load(ROOT / "annotations" / "qwen3-8b_tax.npy")
-    PQ = np.load(ROOT / "annotations" / "q_qwen3-8b_tax.npy")
+    PQ = np.load(ROOT / "annotations" / f"{qtag}.npy")
     if source == "qwen-top3":
         return top3(P), top3(PQ), np.ones(len(doc_ids), bool)
     return P, PQ, np.ones(len(doc_ids), bool)  # qwen-soft: raw p(yes)
 
 
-def best_scores():
-    """The chosen dev config: meta-program match + family match + first stage, fused by RRF."""
+def best_scores(dense="qwen3-0.6b", qtag="q_qwen3-8b_tax"):
+    """The chosen dev config: meta-program match + family match + first stage, fused by RRF.
+    The default qtag classifies queries from problem + Sonnet query sketch (an API call per query);
+    "q_qwen3-8b_tax_nosk" classifies from the problem alone."""
     from score import probe_scores, rrf
     corpus, queries, _ = load()
     F = flat()
     fam_of = np.array([fi for fi, *_ in F])
     to_fam = np.zeros((len(F), fam_of.max() + 1))
     to_fam[np.arange(len(F)), fam_of] = 1
-    D, Q, _ = matrices("qwen-top3", [d["_id"] for d in corpus], queries, len(F))
+    D, Q, _ = matrices("qwen-top3", [d["_id"] for d in corpus], queries, len(F), qtag)
     A = lambda t: np.load(ROOT / "annotations" / f"{t}.npy")
-    dense = np.load(ROOT / "runs" / "qwen3-0.6b_scores.npy")
+    dense = np.load(ROOT / "runs" / f"{dense}_scores.npy")
     first = rrf(probe_scores(A("qwen3-8b_nosketch"), A("q_qwen3-8b_nosketch"), "cos"), dense)
     tie = (first - first.min()) / (first.max() - first.min()) * 1e-3
     return rrf(Q @ D.T + tie, (Q @ to_fam) @ (D @ to_fam).T + tie, first)

@@ -8,11 +8,14 @@ import argparse
 import json
 from pathlib import Path
 
-import anthropic
-from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
-from anthropic.types.messages.batch_create_params import Request
+try:  # the prompt is also imported by qwen_sketch.py, whose GPU env has no anthropic package
+    import anthropic
+    from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+    from anthropic.types.messages.batch_create_params import Request
+except ImportError:
+    anthropic = None
 
-from common import load
+from common import TASK, load
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "sketches"
@@ -102,7 +105,10 @@ def queries():
 
     with ThreadPoolExecutor(16) as ex:
         res = list(ex.map(one, query_docs()))
-    with open(OUT / "query_sketches.jsonl", "w") as f:
+    name = "query_sketches.jsonl" if TASK == "math" else f"query_sketches_{TASK}.jsonl"
+    if TASK == "math" and (OUT / name).exists():
+        raise SystemExit("query_sketches.jsonl already holds the real queries' sketches; not overwriting")
+    with open(OUT / name, "w") as f:
         for qid, text, _, secs in res:
             if text:
                 f.write(json.dumps({"_id": qid, "sketch": text, "seconds": secs}) + "\n")
