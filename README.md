@@ -272,6 +272,8 @@ Index-time descriptions failed on Congress. The descriptions say what every hear
 | `src/link_synthetic.sh` | Copies the committed synthetic sets into `data/<name>/`, reusing the real corpora |
 | `src/common.py` | Data loading and metrics. `OBLIQ_TASK` selects the task (for example `twitter`, `congress_synthq`) |
 | `src/baselines.py`, `src/congress_base.py` | BM25 and Qwen3-Embedding-0.6B baselines |
+| `src/dense_sketch_control.py` | Matched problem-only and problem-plus-sketch dense controls |
+| `src/summarize_sketch_control.py` | Control validation, group summaries, fixed dense fusion and ranking archive |
 | `src/score.py` | Probe scoring and RRF |
 | **Math** | |
 | `src/make_probes.py` | Probe-bank generation (Opus 5.5), dedupe and k-means |
@@ -365,3 +367,7 @@ API spend for this Math pipeline, including every ablation, was about $98.
 - **The main gains need a frontier model at query time.** Local-only systems trail OBLIQ-IR.
 - **Novelty is limited.** The components are standard (index-time enrichment, HyDE-style rewriting, RRF, LLM reranking, cascades); part of the gain comes from matching the verifier's prompt to how each task's gold labels were built. The contribution is showing which parts matter on oblique retrieval, and at what cost.
 - **The Math taxonomy annotation launcher includes generated query sketches by default.** Its per-query cost needs to include sketch generation unless sketches are already available; a no-query-sketch taxonomy run has not been verified in the reproduction audit.
+
+## Matched-input dense controls
+
+An [equal-input dense control](docs/sketch_control.md) compares Qwen3-Embedding-0.6B and OBLIQ-IR with the same saved solution sketches used by the annotator. On test, sketches raise matched Qwen NDCG from .130 to .154 and OBLIQ-IR from .161 to .194. The latter reaches .451 Recall@100, versus the saved taxonomy's .445. Its remaining NDCG gap to the saved taxonomy score is about .012; missing taxonomy arrays prevent a paired significance test. The control separates formatting from sketch enrichment, preserves ordered rankings for replay, and pins its environment in `requirements-sketch-control.txt`. Query-sketch generation has a cost unless sketches are already available.

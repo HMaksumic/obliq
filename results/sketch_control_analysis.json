@@ -1,0 +1,178 @@
+{
+  "note": "Fusion is a fixed secondary analysis; primary results remain sketch vs problem.",
+  "models": {
+    "qwen": {
+      "macro_reasoning_group_ndcg": {
+        "baseline": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.0990113405030762
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.09850973900085291
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.0728531953176278
+          }
+        },
+        "problem": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.12020999262898464
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.11911514951429059
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.10163176440825278
+          }
+        },
+        "sketch": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.15616795043956774
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.15641170171615862
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.11932529509854733
+          }
+        }
+      },
+      "fusion": {
+        "all": {
+          "gold": {
+            "n": 151,
+            "ndcg@10": 0.13369897642785408,
+            "recall@100": 0.3839533132579491
+          },
+          "pooled": {
+            "n": 151,
+            "ndcg@10": 0.17171139767116564,
+            "recall@100": 0.4122519441248552
+          }
+        },
+        "dev": {
+          "gold": {
+            "n": 50,
+            "ndcg@10": 0.12228723193914254,
+            "recall@100": 0.37910498960498956
+          },
+          "pooled": {
+            "n": 50,
+            "ndcg@10": 0.15305526277468745,
+            "recall@100": 0.4009179414845048
+          }
+        },
+        "test": {
+          "gold": {
+            "n": 101,
+            "ndcg@10": 0.13934835488761219,
+            "recall@100": 0.38635347348218624
+          },
+          "pooled": {
+            "n": 101,
+            "ndcg@10": 0.1809471080159567,
+            "recall@100": 0.41786283652106826
+          }
+        }
+      }
+    },
+    "obliq": {
+      "macro_reasoning_group_ndcg": {
+        "baseline": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.11256898910751004
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.10348246000479734
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.08729145694016781
+          }
+        },
+        "problem": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.13717841477936835
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.12608717548520557
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.11085888930236282
+          }
+        },
+        "sketch": {
+          "all": {
+            "groups": 33,
+            "macro_ndcg@10": 0.17436188976312397
+          },
+          "dev": {
+            "groups": 23,
+            "macro_ndcg@10": 0.18399790425626805
+          },
+          "test": {
+            "groups": 27,
+            "macro_ndcg@10": 0.12076880608992324
+          }
+        }
+      },
+      "fusion": {
+        "all": {
+          "gold": {
+            "n": 151,
+            "ndcg@10": 0.16554256404676476,
+            "recall@100": 0.4514521216507973
+          },
+          "pooled": {
+            "n": 151,
+            "ndcg@10": 0.20806411914088693,
+            "recall@100": 0.4821519671239291
+          }
+        },
+        "dev": {
+          "gold": {
+            "n": 50,
+            "ndcg@10": 0.16180946193762039,
+            "recall@100": 0.47115176715176715
+          },
+          "pooled": {
+            "n": 50,
+            "ndcg@10": 0.1973983890848978,
+            "recall@100": 0.49211370605797855
+          }
+        },
+        "test": {
+          "gold": {
+            "n": 101,
+            "ndcg@10": 0.16739063439782623,
+            "recall@100": 0.44169982189784174
+          },
+          "pooled": {
+            "n": 101,
+            "ndcg@10": 0.21334418352503992,
+            "recall@100": 0.4772204131961819
+          }
+        }
+      }
+    }
+  },
+  "rankings_archive": {
+    "path": "results/sketch_control_runs.json.gz",
+    "sha256": "5b1a1d08ecf8d92eb1d8ab8b5c3c491ed66a68adfa9f168e00acb9c24a3aeac4",
+    "runs": 8
+  }
+}
