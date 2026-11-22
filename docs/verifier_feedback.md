@@ -71,7 +71,7 @@ Every method spends the same verifier budget, in rounds of 25 documents. Between
 
 ## Data: how the synthetic sets were built
 
-Both synthetic sets are the repo's existing tuning sets, built by `src/synth_writing.py --v2` and `src/synth_twitter.py --v2`. We regenerated Writing-Style and checked it was byte-identical to the committed copy. For Twitter we used the committed files over the real tweet corpus.
+Both synthetic sets are the repo's existing tuning sets, built by `src/synth_writing.py --v2` and `archive/src/synth_twitter.py --v2`. We regenerated Writing-Style and checked it was byte-identical to the committed copy. For Twitter we used the committed files over the real tweet corpus.
 
 | Set | Documents | Queries used | Gold per query | Gold rule |
 | --- | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ With a perfect simulated verifier and 100 judged documents, Rocchio feedback lif
 
 ![nDCG@10 by verifier budget for today's cascade and the Rocchio loop, Writing-Style and Twitter](img/qac_sim_budget.png)
 
-*Source: `results/qac_sim_*_synth2.txt`, eval split: 100 Writing-Style and 88 Twitter queries.*
+*Source: `results/qac_sim_writing_synth2.txt`, `archive/results/qac_sim_twitter_synth2.txt`, eval split: 100 Writing-Style and 88 Twitter queries.*
 
 On Writing-Style the loop with 50 judged documents (0.618) already beats the cascade with 100 (0.524).
 
@@ -226,21 +226,23 @@ Everything runs from `src/` on a laptop (Apple MPS) in the `.venv-qac` environme
 | --- | --- |
 | `src/qac_embed.py` | LUAR-MUD and Qwen3-Embedding embeddings, written to `runs/<task>/` |
 | `src/qac_sim.py` | Rocchio and the alternative update rules, the simulated verifier, the tune/eval protocol and the bootstrap |
-| `src/qac_poolbias.py` | The Twitter pooling-bias check |
+| `archive/src/qac_poolbias.py` | The Twitter pooling-bias check |
 | `src/qac_live.py` | The live Sonnet verifier: pilot, selection, synthetic eval, and the checkpointed real-query run |
-| `results/qac_sim_writing_synth2.txt`, `results/qac_sim_twitter_synth2.txt` | Simulation output |
+| `results/qac_sim_writing_synth2.txt`, `archive/results/qac_sim_twitter_synth2.txt` | Simulation output |
 | `results/qac_live_writing_synth2.txt` | Pilot, selection and synthetic eval log |
 | `results/qac_live_writing_FROZEN.md` | The frozen config and both run plans, recorded before each run, with outcomes appended |
 | `results/qac_live_writing_final.txt` | The real-query run log |
 | `runs/writing_synth2/`, `runs/writing/` (gitignored) | Embeddings, Sonnet verdict caches, per-query results |
 
 ```bash
-# data: get_data.sh (real tasks), link_synthetic.sh (Twitter synthetic), synth_writing.py --v2 (Writing-Style synthetic)
+# data: get_data.sh (real Writing-Style), synth_writing.py --v2 (Writing-Style synthetic)
+# Twitter rows need the archived tasks: archive/src/get_data.sh and archive/src/link_synthetic.sh, run from the
+# pre-archive layout (commit 58e902a); see archive/README.md
 OBLIQ_TASK=writing_synth2 python qac_embed.py luar
 OBLIQ_TASK=twitter_synth2 python qac_embed.py qwen
 OBLIQ_TASK=writing_synth2 python qac_sim.py --rep luar --query-is-doc
 OBLIQ_TASK=twitter_synth2 python qac_sim.py --rep qwen3 --qrels qrels_impl.tsv
-OBLIQ_TASK=twitter_synth2 python qac_poolbias.py --qrels qrels_impl.tsv
+OBLIQ_TASK=twitter_synth2 python qac_poolbias.py --qrels qrels_impl.tsv  # archived: run at commit 58e902a
 
 # live verifier (needs OPENROUTER_API_KEY)
 OBLIQ_TASK=writing_synth2 python qac_live.py pilot --n 20 --max-usd 3

@@ -1,4 +1,7 @@
-"""Checklist item 1: BM25 and Qwen3-Embedding-0.6B baselines on Math (gold + pooled)."""
+"""BM25 and Qwen3-Embedding-0.6B baselines (gold qrels, plus pooled qrels when the task ships them).
+
+    OBLIQ_TASK=writing python baselines.py
+"""
 import json
 import sys
 from pathlib import Path
@@ -9,8 +12,8 @@ import Stemmer
 
 from common import DATA, TASK, evaluate, load, rank
 
-OUT = Path(__file__).resolve().parent.parent / "runs" / ("" if TASK == "math" else TASK)
-OUT.mkdir(exist_ok=True)
+OUT = Path(__file__).resolve().parent.parent / "runs" / TASK
+OUT.mkdir(parents=True, exist_ok=True)
 
 corpus, queries, excluded = load()
 doc_ids = [d["_id"] for d in corpus]

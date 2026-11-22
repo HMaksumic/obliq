@@ -1,6 +1,6 @@
 """Writing-Style: LUAR-MUD first stage, optional LLM style-description enrichment, and a listwise LLM
 verifier (aligned: judge authorship by style, ignore topic; generic: plain relevance) on the top K.
-Tests extractability/PREDICTION_writing.md on the synthetic set before anything touches real queries.
+Tests results/PREDICTION_writing.md on the synthetic set before anything touches real queries.
 
     OBLIQ_TASK=writing_synth2 python writing_big.py describe-submit / describe-collect
     OBLIQ_TASK=writing_synth2 python writing_big.py embed-desc              # GPU

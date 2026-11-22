@@ -6,3 +6,5 @@ runs/
 .venv*/
 .pipcache/
 __pycache__/
+writing_big/
+.DS_Store

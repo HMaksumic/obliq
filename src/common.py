@@ -1,11 +1,11 @@
-"""Shared data loading and evaluation for OBLIQ-Bench Math."""
+"""Shared data loading and evaluation. OBLIQ_TASK picks data/<task>/ (default: writing)."""
 import json
 import math
 import os
 from collections import defaultdict
 from pathlib import Path
 
-TASK = os.environ.get("OBLIQ_TASK", "math")
+TASK = os.environ.get("OBLIQ_TASK", "writing")
 DATA = Path(__file__).resolve().parent.parent / "data" / TASK
 
 
@@ -15,22 +15,6 @@ def load():
     ex = DATA / "per_query_excluded_ids.json"
     excluded = json.load(open(ex)) if ex.exists() else {}
     return corpus, queries, excluded
-
-
-QUERY_HEAD = "Given the following mathematical problem:\n\n"
-QUERY_TAIL = "\n\nFind other mathematical problems"
-
-
-def query_problem(text):
-    """Strip the benchmark's fixed instruction wrapper, leaving the query's problem."""
-    assert text.startswith(QUERY_HEAD), text[:80]
-    return text[len(QUERY_HEAD): text.rindex(QUERY_TAIL)]
-
-
-def query_docs():
-    """Queries as corpus-style docs ({_id, text}) holding just the problem."""
-    _, queries, _ = load()
-    return [{"_id": q["_id"], "text": query_problem(q["text"])} for q in queries]
 
 
 def load_qrels(name="qrels.tsv"):
