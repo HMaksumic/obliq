@@ -11,6 +11,7 @@ What moved here:
 - **Launch scripts:** `scripts/`.
 - **Data and outputs:** `synthetic/` (Math, Twitter, Congress sets), `probes/`, `sketches/`, `taxonomy/`, `rerank/`, `extractability/`, and `results/` for those tasks (including `qac_sim_twitter_synth2.txt`).
 - **Documents:** `docs/proposal.md`, `docs/progress_report.md`, `docs/results.html` (the four-task results page).
+- **Math reproduction audit** (merged from `main` after the refocus): `docs/reproduction_audit.md`, `results/reproduction_audit.json`, `src/audit_reproduction.py` and `requirements-audit.txt`. It checks the Math BM25 baseline, the metrics against `trec_eval`, and OBLIQ-IR's released Math rankings. Its imports and inputs (`archive/src/common.py`, `archive/rerank/split.json`, pinned downloads into the gitignored `archive/runs/reproduction_audit/inputs/`) all resolve inside `archive/`, so it should run in place, CPU-only: `pip install -r archive/requirements-audit.txt`, then `python archive/src/audit_reproduction.py --download`. It has not been rerun since the move.
 
 The Writing-Style parts of the text below are now covered in the top-level README. `extractability/PREDICTION_writing.md` moved to `results/PREDICTION_writing.md`.
 
