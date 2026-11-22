@@ -1,0 +1,203 @@
+<title>OBLIQ Three-Task Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column of research tables, headline table first, then per-task ablations and caveats. */
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --ink: #1b2026;
+  --muted: #5b6672;
+  --rule: #d9dee3;
+  --accent: #1f5f73;
+  --accent-soft: #e2eef1;
+  --best: #0f5132;
+  --best-bg: #e3f1e8;
+  --warn: #8a5300;
+  --warn-bg: #fbf0dc;
+  --f-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --s-1: 0.8125rem; --s0: 0.9375rem; --s1: 1.125rem; --s2: 1.5rem; --s3: 2.1rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #12161a; --surface: #1a2026; --ink: #e6eaee; --muted: #9aa6b2; --rule: #2d363f;
+    --accent: #7cc3d6; --accent-soft: #1d3138; --best: #8fd6a8; --best-bg: #17301f; --warn: #f0c27a; --warn-bg: #352a14;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161a; --surface: #1a2026; --ink: #e6eaee; --muted: #9aa6b2; --rule: #2d363f;
+  --accent: #7cc3d6; --accent-soft: #1d3138; --best: #8fd6a8; --best-bg: #17301f; --warn: #f0c27a; --warn-bg: #352a14;
+}
+body { background: var(--bg); color: var(--ink); font: 400 var(--s0)/1.6 var(--f-body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 64px; display: grid; gap: 40px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 500 var(--s-1)/1.3 var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 600 var(--s3)/1.15 var(--f-display); margin: 0; text-wrap: balance; }
+h2 { font: 600 var(--s2)/1.2 var(--f-display); margin: 0; text-wrap: balance; }
+h3 { font: 600 var(--s1)/1.3 var(--f-body); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: var(--s1); max-width: 70ch; }
+section { display: grid; gap: 14px; }
+.table-box { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: var(--s0); }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 180px; }
+thead th { font: 600 var(--s-1)/1.3 var(--f-body); color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+td.best { background: var(--best-bg); color: var(--best); font-weight: 500; }
+tr.ours td:first-child { font-weight: 600; }
+tr.sub td { color: var(--muted); }
+tr.ceiling td { color: var(--muted); font-style: italic; }
+.note { font-size: var(--s-1); color: var(--muted); max-width: 80ch; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.finding { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; }
+.finding h3 { color: var(--accent); }
+.pill { display: inline-block; font: 500 var(--s-1)/1 var(--f-body); padding: 4px 8px; border-radius: 999px; }
+.pill.held { background: var(--best-bg); color: var(--best); }
+.pill.failed { background: var(--warn-bg); color: var(--warn); }
+.pill.open { background: var(--accent-soft); color: var(--accent); }
+ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 80ch; }
+code { font-family: var(--f-mono); font-size: 0.9em; }
+.caveats { background: var(--warn-bg); border-radius: 6px; padding: 18px 20px; display: grid; gap: 10px; }
+.caveats h2 { font-size: var(--s1); font-family: var(--f-body); color: var(--warn); }
+.caveats li { color: var(--ink); }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Class project · OBLIQ-Bench · results as of 2 Nov 2026</div>
+  <h1>Index-time attribute extraction with aligned verification beats the best published systems on three of four OBLIQ-Bench tasks</h1>
+  <p class="lede">At index time we have an LLM (or a specialized encoder) write down the latent attribute each task is about. At query time we translate the query into that space, screen cheaply, and rerank with a frontier model. The reranker is told to judge exactly the relevance criterion the query states. All design choices were made on synthetic queries; the real queries were used only for frozen runs.</p>
+</header>
+
+<section>
+  <h2>Headline results</h2>
+  <p>Gold nDCG@10 on the full official query sets. Baseline numbers are from the OBLIQ-Bench paper (Tchuindjo et al., 2026) and OBLIQ-IR (arXiv 2609.29649). Our BM25 and dense reproductions match the paper within 0.01.</p>
+  <div class="table-box">
+  <table>
+    <thead><tr>
+      <th>Task (queries)</th><th>BM25</th><th>Qwen3-Emb 0.6B</th><th>Gemini-Emb-2</th><th>GPT-5.2 multi-hop agent</th><th>OBLIQ-IR</th><th>Ours</th><th>Our API $/query</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Math Meta-Program (151)</td><td class="num">.022</td><td class="num">.116</td><td class="num">.144</td><td class="num">.161</td><td class="num">.171</td><td class="num best">.229</td><td class="num">0.121</td></tr>
+      <tr class="sub"><td>Math, one-call variant (no reranker)</td><td></td><td></td><td></td><td></td><td></td><td class="num">.213</td><td class="num">0.010</td></tr>
+      <tr><td>Twitter-Conflict (281)</td><td class="num">.000</td><td class="num">.008</td><td class="num">.068</td><td class="num">.141</td><td class="num">.177</td><td class="num best">.198</td><td class="num">0.055</td></tr>
+      <tr><td>Writing-Style (512)</td><td class="num">.077</td><td class="num">.046</td><td class="num">.164</td><td class="num">.061</td><td class="num">.211</td><td class="num best">.360</td><td class="num">0.077</td></tr>
+      <tr><td>Congress Hearings (254)</td><td class="num">.000</td><td class="num">.006</td><td class="num">.059</td><td class="num">.183</td><td class="num best">.281</td><td class="num">.248</td><td class="num">0.078</td></tr>
+      <tr class="ceiling"><td>Oracle GPT-5.2 tournament (ceiling, not a system)</td><td colspan="7" class="num">Math .279 · Twitter .331 · Writing .515 · Congress .913</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Pooled nDCG@10, where the benchmark provides pooled labels: Math .269 (agent .207, OBLIQ-IR .215); Twitter .252 (agent .215, OBLIQ-IR .212). $/query is the online API price of query-time calls; one-time index costs are excluded (for example about $12 of Haiku to describe the 72k tweets). OBLIQ-IR runs a fine-tuned 3B retriever and a 27B open-weights reranker, with no frontier model at query time.</p>
+</section>
+
+<section>
+  <h2>What each stage contributes</h2>
+  <p>Each row adds one stage. Rows marked “real” are frozen runs on the real queries; the others are synthetic-set results used to make the choice.</p>
+  <div class="grid2">
+    <div class="table-box"><table>
+      <thead><tr><th>Math (real)</th><th>nDCG@10</th></tr></thead>
+      <tbody>
+        <tr><td>Dense, problem text</td><td class="num">.114</td></tr>
+        <tr><td>Generic LLM enrichment (EnrichIndex prompts)</td><td class="num">.130</td></tr>
+        <tr><td>Attribute-targeted: Qwen probe bits + dense (no API)</td><td class="num">.163</td></tr>
+        <tr><td>Generic enrichment + Sonnet query sketch</td><td class="num">.136</td></tr>
+        <tr><td>Targeted: + query sketch, taxonomy, sketch probes</td><td class="num">.213</td></tr>
+        <tr class="ours"><td>+ Sonnet listwise rerank, top 50</td><td class="num best">.229</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-box"><table>
+      <thead><tr><th>Twitter-Conflict (real)</th><th>nDCG@10</th></tr></thead>
+      <tbody>
+        <tr><td>Dense on tweets</td><td class="num">.007</td></tr>
+        <tr><td>+ index-time stance descriptions (Haiku)</td><td class="num">.015</td></tr>
+        <tr><td>+ Sonnet example tweets for the query</td><td class="num">.028</td></tr>
+        <tr><td>+ Sonnet rerank, top 100</td><td class="num">.083</td></tr>
+        <tr><td>+ local Qwen3-8B screening of top 1000</td><td class="num">.127</td></tr>
+        <tr><td>+ reranker told the query asks for implicit stance</td><td class="num">.169</td></tr>
+        <tr class="ours"><td>+ Opus orders the top 30</td><td class="num best">.198</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-box"><table>
+      <thead><tr><th>Writing-Style</th><th>nDCG@10</th></tr></thead>
+      <tbody>
+        <tr><td>LUAR-MUD authorship encoder (real)</td><td class="num">.207</td></tr>
+        <tr class="ours"><td>+ aligned Sonnet rerank, top 50 (real)</td><td class="num best">.360</td></tr>
+        <tr class="sub"><td>Synthetic: LUAR-MUD</td><td class="num">.271</td></tr>
+        <tr class="sub"><td>Synthetic: + generic “relevance” rerank</td><td class="num">.337</td></tr>
+        <tr class="sub"><td>Synthetic: + aligned “same author, ignore topic” rerank</td><td class="num">.410</td></tr>
+        <tr class="sub"><td>Synthetic: LLM style descriptions alone</td><td class="num">.015</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-box"><table>
+      <thead><tr><th>Congress Hearings (real)</th><th>nDCG@10</th></tr></thead>
+      <tbody>
+        <tr><td>BM25 + dense on passages</td><td class="num">.019</td></tr>
+        <tr><td>Index-time exchange descriptions (Qwen3-8B, all 214k passages)</td><td class="num">.007</td></tr>
+        <tr><td>Sonnet rewrites the post as a transcript excerpt</td><td class="num">.166</td></tr>
+        <tr class="ours"><td>+ aligned Sonnet rerank, top 50</td><td class="num">.248</td></tr>
+        <tr class="sub"><td>Recall@100 of the rewrite (caps the reranker)</td><td class="num">.299</td></tr>
+        <tr class="sub"><td>Synthetic: aligned vs generic rerank</td><td class="num">.754 / .754</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section>
+  <h2>Main findings</h2>
+  <div class="grid2">
+    <div class="finding">
+      <h3>1. Verifier alignment</h3>
+      <p>LLM rerankers drift toward topical relevance. Every Twitter query asks for tweets that take a stance <em>implicitly</em>, and a standard reranker promotes tweets that state it outright. Making the reranker judge the stated criterion took Twitter from .127 to .169. On Writing-Style, “same author, judge style, ignore topic” beat a generic reranker on 80 of 87 decided synthetic queries (+.073 nDCG, 95% CI +.054 to +.094). OBLIQ-IR reports that naming the attribute in the prompt made no difference on Twitter; enforcing the query’s own criterion does.</p>
+    </div>
+    <div class="finding">
+      <h3>2. Target the attribute, not generic meaning</h3>
+      <p>EnrichIndex-style enrichment (summary, purpose and QA pairs per document) adds only +.016 over dense on Math. Attribute-targeted enrichment adds +.049, rising to +.099 with a query sketch (+.076 over generic, CI +.044 to +.109). The query sketch helps only when the index targets the attribute too (+.050 vs +.006). On Writing-Style the best attribute representation is a specialized authorship encoder, and LLM style descriptions hurt.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>A diagnostic for where to spend LLM compute</h2>
+  <p>Representation sufficiency S: a Sonnet judge’s AUC on index-time representations divided by its AUC on full texts, over 100 positive and hard-negative synthetic pairs per task. High S predicts that index-time work carries the gain; low S predicts the gain must come from verification at query time.</p>
+  <div class="table-box"><table>
+    <thead><tr><th>Task</th><th>AUC, full texts</th><th>AUC, representations</th><th>S</th><th>Where the gain came from</th></tr></thead>
+    <tbody>
+      <tr><td>Math (calibration)</td><td class="num">.886</td><td class="num">.864</td><td class="num">.975</td><td>index side, about 86%</td></tr>
+      <tr><td>Twitter (calibration)</td><td class="num">.886</td><td class="num">.787</td><td class="num">.888</td><td>query-time verification, about 90%</td></tr>
+      <tr><td>Writing-Style (predicted before building)</td><td class="num">.894</td><td class="num">.552</td><td class="num">.617</td><td>verification, as predicted</td></tr>
+      <tr><td>Congress (predicted before building)</td><td class="num">1.000</td><td class="num">.997</td><td class="num">.997</td><td>query rewriting; index descriptions failed (prediction wrong)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Writing-Style predictions, filed before any LLM component ran on that task:
+    LLM style descriptions add under +.01 <span class="pill held">held</span>
+    gain comes from verification <span class="pill held">held</span>
+    aligned beats generic <span class="pill held">held</span>
+    generic does not beat the encoder alone <span class="pill failed">failed</span>
+  </p>
+  <p class="note">Congress predictions, filed before any LLM component ran on that task:
+    index descriptions beat passage text <span class="pill failed">failed</span>
+    describing the index beats rewriting the query <span class="pill failed">failed</span>
+    aligned beats generic <span class="pill open">untestable: both at the recall ceiling</span>
+  </p>
+  <p class="note">Why Congress failed: the descriptions say what every hearing exchange has in common (“a member presses an official, who deflects”). Thousands of them open with the same words. The posts stay findable through their topic, which a query rewrite recovers. S compares each passage with one easy negative, so it cannot detect a representation that is accurate but not discriminative across 214k passages. S needs a hard pool to be a useful diagnostic.</p>
+</section>
+
+<div class="caveats">
+  <h2>Protocol and limitations</h2>
+  <ul>
+    <li>All configurations were chosen on synthetic tuning queries built per task (LLM-written for Math, Twitter and Congress; an external blog-authorship corpus for Writing-Style), never on real-query scores.</li>
+    <li>Twitter’s real queries were scored five times, once per frozen configuration in the ablation above. All five runs are reported.</li>
+    <li>Some Math components (taxonomy, sketch probes) were designed before we adopted the protocol, using a split of the real queries.</li>
+    <li>Twitter tuning used implicit-only labels that we reconstructed from the paper’s description of how gold was built.</li>
+    <li>Without a frontier model at query time our systems trail OBLIQ-IR (for example Twitter .041 local-only vs .177). The gains come with an API cost per query.</li>
+    <li>The S diagnostic rests on two calibration tasks and two out-of-sample tests. It predicted Writing-Style correctly and Congress incorrectly.</li>
+    <li>Congress trails OBLIQ-IR (.248 vs .281). The reranker is near its ceiling (R@10 .264 vs R@100 .299), so first-stage recall is the bottleneck. The Sonnet rewrite may be inflated on the synthetic set (Sonnet also wrote those posts); a local Qwen rewrite reached R@100 .349 there, against .797 for Sonnet.</li>
+  </ul>
+</div>
+</div>

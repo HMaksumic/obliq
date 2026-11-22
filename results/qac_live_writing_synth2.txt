@@ -1,0 +1,86 @@
+== Pilot: today's cascade (LUAR top 50, 2 calls of 25) with Sonnet as verifier; first 20 tune queries; model anthropic/claude-sonnet-5.5, effort medium
+   10/20 queries, $0.79 spent this run
+   20/20 queries, $1.55 spent this run
+   verifier on 1000 judgments: misses 10.5% of gold (8/76), false alarms on 4.2% of non-gold (39/924), precision 63.6%
+   nDCG@10: first stage 0.295; cascade @25 0.413, @50 0.448
+   cost: $0.0859/query for 50 judged docs (mean 19814 prompt / 334 completion tokens per call, 0 of them reasoning); $0.000 on retried calls; providers ['Anthropic', 'Azure', 'Google']
+== Select (tune split, simulation, budget 50) at the pilot's measured verifier error rates: miss 0.105, false alarm 0.0422
+   cascade (today) 0.428
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 0}                0.449
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 0.5}              0.487
+   rocchio   {"alpha": null, "beta": 0.5, "gamma": 1}                0.486
+   rocchio   {"alpha": null, "beta": 1, "gamma": 0}                  0.457
+   rocchio   {"alpha": null, "beta": 1, "gamma": 0.5}                0.484
+   rocchio   {"alpha": null, "beta": 1, "gamma": 1}                  0.500
+   rocchio   {"alpha": null, "beta": 2, "gamma": 0}                  0.454
+   rocchio   {"alpha": null, "beta": 2, "gamma": 0.5}                0.476
+   rocchio   {"alpha": null, "beta": 2, "gamma": 1}                  0.487
+   rocchio   {"alpha": null, "beta": 4, "gamma": 0}                  0.453
+   rocchio   {"alpha": null, "beta": 4, "gamma": 0.5}                0.471
+   rocchio   {"alpha": null, "beta": 4, "gamma": 1}                  0.472
+   rocchio   {"alpha": 1.0, "beta": 0.5, "gamma": 0}                 0.474
+   rocchio   {"alpha": 1.0, "beta": 0.5, "gamma": 0.5}               0.502
+   rocchio   {"alpha": 1.0, "beta": 0.5, "gamma": 1}                 0.499
+   rocchio   {"alpha": 1.0, "beta": 1, "gamma": 0}                   0.480
+   rocchio   {"alpha": 1.0, "beta": 1, "gamma": 0.5}                 0.511
+   rocchio   {"alpha": 1.0, "beta": 1, "gamma": 1}                   0.512
+   rocchio   {"alpha": 1.0, "beta": 2, "gamma": 0}                   0.484
+   rocchio   {"alpha": 1.0, "beta": 2, "gamma": 0.5}                 0.507
+   rocchio   {"alpha": 1.0, "beta": 2, "gamma": 1}                   0.514
+   rocchio   {"alpha": 1.0, "beta": 4, "gamma": 0}                   0.487
+   rocchio   {"alpha": 1.0, "beta": 4, "gamma": 0.5}                 0.499
+   rocchio   {"alpha": 1.0, "beta": 4, "gamma": 1}                   0.506
+   nearest   {"alpha": null, "eta": 0.5}                             0.453
+   nearest   {"alpha": null, "eta": 1}                               0.455
+   nearest   {"alpha": null, "eta": 2}                               0.461
+   nearest   {"alpha": null, "eta": 4}                               0.455
+   nearest   {"alpha": 1.0, "eta": 0.5}                              0.473
+   nearest   {"alpha": 1.0, "eta": 1}                                0.471
+   nearest   {"alpha": 1.0, "eta": 2}                                0.475
+   nearest   {"alpha": 1.0, "eta": 4}                                0.478
+   logistic  {"alpha": null, "lam": 0.1, "cu": 0.01}                 0.469
+   logistic  {"alpha": null, "lam": 0.1, "cu": 0.1}                  0.481
+   logistic  {"alpha": null, "lam": 1, "cu": 0.01}                   0.476
+   logistic  {"alpha": null, "lam": 1, "cu": 0.1}                    0.484
+   logistic  {"alpha": null, "lam": 10, "cu": 0.01}                  0.480
+   logistic  {"alpha": null, "lam": 10, "cu": 0.1}                   0.491
+   logistic  {"alpha": null, "lam": 100, "cu": 0.01}                 0.501
+   logistic  {"alpha": null, "lam": 100, "cu": 0.1}                  0.503
+   logistic  {"alpha": 1.0, "lam": 0.1, "cu": 0.01}                  0.478
+   logistic  {"alpha": 1.0, "lam": 0.1, "cu": 0.1}                   0.486
+   logistic  {"alpha": 1.0, "lam": 1, "cu": 0.01}                    0.481
+   logistic  {"alpha": 1.0, "lam": 1, "cu": 0.1}                     0.488
+   logistic  {"alpha": 1.0, "lam": 10, "cu": 0.01}                   0.483
+   logistic  {"alpha": 1.0, "lam": 10, "cu": 0.1}                    0.501
+   logistic  {"alpha": 1.0, "lam": 100, "cu": 0.01}                  0.506
+   logistic  {"alpha": 1.0, "lam": 100, "cu": 0.1}                   0.507
+
+   frozen: {"method": "rocchio", "hp": {"alpha": 1.0, "beta": 2, "gamma": 1}, "budget": 50, "batch": 25, "model": "anthropic/claude-sonnet-5.5", "effort": "medium", "verifier_miss_tune": 0.1053, "verifier_false_alarm_tune": 0.0422}
+   -> results/qac_live_writing_FROZEN.md
+== Eval split (100 queries), live Sonnet verifier; frozen {"method": "rocchio", "hp": {"alpha": 1.0, "beta": 2, "gamma": 1}, "budget": 50, "batch": 25, "model": "anthropic/claude-sonnet-5.5", "effort": "medium", "verifier_miss_tune": 0.1053, "verifier_false_alarm_tune": 0.0422}
+   10/100 queries, $1.86 spent this run
+   20/100 queries, $2.98 spent this run
+   30/100 queries, $4.13 spent this run
+   40/100 queries, $5.24 spent this run
+   50/100 queries, $7.01 spent this run
+   60/100 queries, $8.16 spent this run
+   70/100 queries, $9.31 spent this run
+   80/100 queries, $10.57 spent this run
+   90/100 queries, $12.30 spent this run
+   100/100 queries, $13.02 spent this run
+
+                                      nDCG@10/found @25    nDCG@10/found @50   R@100
+   first stage (LUAR, no verifier)    0.257                                     0.420
+   cascade (cascade)                  0.372 / 0.300        0.410 / 0.360       0.426
+   loop (rocchio)                     0.426 / 0.303        0.479 / 0.456       0.516
+
+   loop - cascade at budget 50: +0.068 [+0.037, +0.101] (paired bootstrap, 10k), better on 43, worse on 25
+   verifier on the cascade's 5000 judgments: misses 8.6% of gold, false alarms 4.1%, precision 60.8%
+   verifier on the loop's 5000 judgments: misses 9.0% of gold, false alarms 5.9%, precision 58.0%
+   cost: $13.02 for 392 calls ($0.1302/query for both arms together); $0.000 on retried calls
+
+   simulation's prediction for the same eval queries (gold verifier with uniform noise):
+   perfect              cascade 0.465, loop 0.618: +0.153 [+0.116, +0.191]
+   tune-measured noise  cascade 0.410, loop 0.501: +0.091 [+0.058, +0.125]
+
+   per-query results: runs/writing_synth2/qac_live_eval.json

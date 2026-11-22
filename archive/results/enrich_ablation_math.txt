@@ -1,0 +1,23 @@
+tuned on math_synth: content=1, purpose/summary/qa=(1, 0, 2); query-sketch vs purpose/summary/qa=(1, 0.25, 2)
+
+math_synth, n=197
+system                                                     | nDCG@10  R@100 | seed MRR
+Dense (problem text)                                       |   0.050  0.299 | 0.043
+-- no query-time API --
+Generic enrichment (EnrichIndex), equal weights            |   0.062  0.340 | 0.050
+Generic enrichment (EnrichIndex), tuned (1, 0, 2)          |   0.071  0.345 | 0.061
+Targeted enrichment (ours): probes + dense                 |   0.103  0.482 | 0.092
+-- with the Sonnet query sketch ($0.01/query) --
+Generic enrichment + query sketch, tuned (1, 0.25, 2)      |   0.093  0.447 | 0.081
+Targeted enrichment (ours): taxonomy + sketch probes + probes + dense |   0.198  0.609 | 0.173
+
+math, n=151
+system                                                     | nDCG@10  R@100 | seed MRR
+Dense (problem text)                                       |   0.114  0.308 |    -
+-- no query-time API --
+Generic enrichment (EnrichIndex), equal weights            |   0.110  0.357 |    -
+Generic enrichment (EnrichIndex), tuned (1, 0, 2)          |   0.130  0.342 |    -
+Targeted enrichment (ours): probes + dense                 |   0.163  0.370 |    -
+-- with the Sonnet query sketch ($0.01/query) --
+Generic enrichment + query sketch, tuned (1, 0.25, 2)      |   0.136  0.375 |    -
+Targeted enrichment (ours): taxonomy + sketch probes + probes + dense |   0.213  0.472 |    -

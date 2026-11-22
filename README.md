@@ -1,169 +1,115 @@
-# obliq-retrieval
+# obliq-retrieval: Writing-Style
 
-Retrieval for oblique queries on the [OBLIQ-Bench](https://huggingface.co/datasets/dianetc/OBLIQ-Bench) Math Meta-Program task. Given a math problem, the task is to find other problems that need the same core reasoning pattern, even when they come from a different field and share no vocabulary. The corpus has 3,508 problems and 151 queries.
+This repo works on the **Writing-Style** task of [OBLIQ-Bench](https://huggingface.co/datasets/dianetc/OBLIQ-Bench) (`analogues/writing`). Given one snippet, the task is to find the other snippets by the same author, whatever their topic. The corpus has 10,389 snippets and 512 queries, with 9 gold snippets per query. Relevance depends on an attribute the text never states (authorship), so topical retrieval fails.
 
-The central idea is to split two jobs that a retriever usually does at once:
+Class project. Earlier work on three other OBLIQ-Bench tasks (Math, Twitter-Conflict, Congress) is in [`archive/`](archive/README.md).
 
-- **Categorizing:** deciding which concepts matter, here which proof strategies exist. A large model does this once, offline.
-- **Classifying:** recognizing those concepts in each problem. A small local model does this for every document and every query.
+## Where we are
 
-On the 101 held-out test queries, our best system reaches **0.229 NDCG@10**, against 0.117 for the original dense baseline. Taxonomy fusion reaches 0.206 before reranking. On all 151 queries these systems score 0.221 and 0.200, against 0.161 for the paper's best published system (a GPT-5.2 agent).
+nDCG@10 on the real queries. Baselines are from the OBLIQ-Bench paper and from OBLIQ-IR (arXiv 2609.29649). Our BM25 and dense reproductions match the paper.
 
-## Method
+| System | Queries | nDCG@10 | R@100 | API $/query |
+|---|---|---|---|---|
+| BM25 | 512 | .073 | .210 | 0 |
+| Qwen3-Embedding-0.6B | 512 | .044 | .101 | 0 |
+| *Paper: Gemini-Embedding-2* | 512 | *.164* | | |
+| *Paper: GPT-5.2 agent* | 512 | *.061* | | |
+| *OBLIQ-IR (fine-tuned 3B retriever + 27B reranker)* | 512 | *.211* | | |
+| LUAR-MUD authorship encoder (first stage) | 512 | .207 | .376 | 0 |
+| LUAR + aligned Sonnet listwise rerank of the top 50 (frozen run 1) | 512 | .360 | .376 | 0.077 |
+| LUAR + yes/no Sonnet verdicts on the top 50 ("cascade", paired baseline) | first 144 | .408 | .422 | 0.086 |
+| **LUAR + verifier feedback loop, 50 verdicts (frozen run 2)** | **first 144** | **.607** | **.645** | 0.086 |
 
-Each component is a separate retrieval signal. They are combined by reciprocal-rank fusion (RRF, k = 60) with no learned weights.
+- **Current best: the verifier feedback loop,** written up in [docs/verifier_feedback.md](docs/verifier_feedback.md). Sonnet judges 25 candidates, the query vector moves toward the confirmed ones (Rocchio), and it judges 25 more. Against the cascade with the same verifier and budget, the loop gains **+.199 [+.162, +.238]** (paired, better on 100 queries, worse on 19).
+- **The run is incomplete:** it stopped at 144 of 512 queries when the API credit ran out. The 144 are a fixed random prefix: LUAR alone scores .211 on them and .207 on all 512.
+- **The comparison with run 1 (.360) is unpaired** until the per-query listwise results are copied over (next steps, item 2).
+- The paper's oracle GPT-5.2 tournament scores .515.
 
-### 1. Probe vectors
+## What we've learned
 
-A probe is a yes/no question about an abstract proof move, for example "Does the solution interchange the order of summation to simplify a double sum?"
+1. **The representation matters most, and LUAR-MUD is the best one we have.** A frozen authorship encoder (the teacher OBLIQ-IR distills from) matches OBLIQ-IR's full system on its own (.207 vs .211). Style-Embedding (.076), BM25 and generic dense embeddings are far behind.
+2. **LLM style descriptions hurt.** Haiku-written style descriptions score .015 alone on the synthetic set, and fusing them with LUAR lowers it from .271 to .131 (RRF) or .264 (light z-score sum). This was pre-registered in [results/PREDICTION_writing.md](results/PREDICTION_writing.md).
+3. **The verifier must be told the actual criterion.** "Same author, judge style, ignore topic" beat a generic relevance prompt on 80 of 87 decided synthetic queries (+.073 [+.054, +.094]).
+4. **Verifier feedback reaches past the first stage's top 50.** On real queries the loop found 55% of gold within 50 judgments, against 31% for the cascade. It works because LUAR places an author's other posts near the ones Sonnet confirms.
+5. **A learned per-query classifier adds nothing at this budget.** Logistic regression and Thompson sampling matched Rocchio in simulation but never beat it. With 4–6 confirmed positives per query, they reduce to roughly the same update.
+6. **The synthetic set understates the real gain:** +.068 on synthetic eval, +.199 on real queries. The simulation also overestimates the loop slightly, because Sonnet's false alarms rise on candidates that resemble its earlier finds.
 
-- **Generating the bank.** Claude Opus 5.5 wrote 1,496 candidate probes from 300 sampled corpus problems; benchmark queries and their source problems were never shown. We removed near-duplicates (embedding cosine ≥ 0.9), clustered the rest with k-means, and kept the probe nearest each centroid. That leaves K = 500 probes (`probes/bank_k500.json`).
-- **Annotating.** Qwen3-8B answers every probe for every problem, fp16 on V100s with thinking disabled. The probe value is p(yes) = sigmoid(logsumexp(Yes logits) − logsumexp(No logits)) at the answer position.
-  - Each document is read once, and its KV cache is reused across all 500 probe suffixes.
-  - Only the Yes/No rows of the output head are computed.
-  - This takes about 6.4 GPU-hours for the corpus.
-- **Queries are problems too.** Each query wraps a math problem in a fixed instruction, so we strip the wrapper, annotate the problem with the same probes, and compare probe vectors by cosine. Search needs no model call beyond annotating the query.
-- **Fusion.** Probe scores are fused with Qwen3-Embedding-0.6B dense scores. This "probes + dense" run is the first stage for everything below.
+## Evaluation protocol
 
-### 2. Solution sketches (optional)
+- **Tune only on synthetic data.** The synthetic sets are built from the Blog Authorship Corpus by [src/synth_writing.py](src/synth_writing.py). `writing_synth2` (`--v2`) mirrors the real construction: each author's 10 posts are chosen to share little topic, and recurring names are scrubbed. Its 200 queries are split once (seed 0) into 100 tune and 100 eval.
+- **Real queries are test-only.** Scripts refuse real queries without `--final`. Each real run uses a configuration frozen beforehand. Real Writing-Style has been scored by two frozen configurations so far: the listwise rerank (run 1) and the feedback loop with its cascade baseline (run 2, [results/qac_live_writing_FROZEN.md](results/qac_live_writing_FROZEN.md)).
+- **Data already used:** the synthetic eval split and the first 144 real queries have scored the run-2 configuration. A changed method needs fresh tuning on synthetic tune data and its own frozen test. Report the number of real-query scorings when presenting results.
+- **Statistics:** paired bootstrap over queries, 10,000 resamples, 95% CIs.
 
-Problem statements rarely reveal how a problem is solved. Claude Sonnet 5.5 wrote a 120–250-word solution sketch for every problem through the Message Batches API ($23 for the corpus, `sketches/`). Sketches can be added to the annotator's input, and they are shown to the reranker. They give only a small, non-significant gain for the probes, and they help the reranker.
+## Next steps
 
-### 3. Meta-program taxonomy (categorize once, classify cheaply)
-
-- **Categorize.** One Claude Opus 5.5 call reads the key idea of every corpus problem (the first paragraph of its sketch, about 190k tokens in total). It returns a two-level taxonomy: 35 families and 198 meta-programs, each defined by method rather than subject area. Cost: $1.64. Output: `taxonomy/taxonomy.json`.
-- **Classify.** Each meta-program definition becomes one yes/no probe (`probes/bank_taxonomy.json`), and Qwen3-8B answers all 198 for every problem and query, using the same annotator as above (4.9 GPU-hours). A problem's labels are its three highest-scoring meta-programs, weighted 1, 1/2, 1/3.
-- **Retrieve.** Three rankings are fused by RRF:
-  1. meta-program overlap with the query;
-  2. family overlap with the query;
-  3. the probes + dense first stage, which also breaks ties within (1) and (2).
-
-The taxonomy raises recall, unlike a reranker, because it finds relevant problems the first stage never surfaced.
-
-### 4. LLM reranker (optional, about $0.07–0.12 per query)
-
-Claude Sonnet 5.5 sees the query and the top 50 candidates, each with its sketch. The candidates are shuffled so the first-stage order can't anchor the judge. It grades each candidate 0–3 on sharing the query's key insight, in one structured-output call. The final order is by grade, then by first-stage rank. "Stacked" means reranking the taxonomy's top 50 rather than the first stage's.
-
-### Evaluation protocol
-
-- **Metrics:** NDCG@10 and Recall@100 on the gold `qrels.tsv`, with `per_query_excluded_ids.json` masked. Pooled-label NDCG is also reported.
-- **Split:** the 151 queries are split once at random (seed 0) into 50 dev and 101 test queries (`rerank/split.json`). Every design choice for the taxonomy and the reranker was made on dev, and each kept system was run once on test.
-- **Statistics:** 95% confidence intervals come from a paired bootstrap over queries (10,000 resamples).
-
-## Results
-
-### Main results
-
-| System | Test NDCG@10 | Test R@100 | Test pooled NDCG@10 | All-151 NDCG@10 | Δ vs dense, test [95% CI] | API calls per query |
-|---|---|---|---|---|---|---|
-| BM25S (Lucene, stemmed) | .064 | .196 | .080 | .059 | −.052 [−.081, −.026] | none |
-| Dense, Qwen3-Embedding-0.6B | .117 | .306 | .146 | .114 | — | none |
-| *Paper: Gemini-Embedding-2* | | | | *.144* | | |
-| *Paper: GPT-5.2 agent* | | | | *.161* | | |
-| Probes alone (problem only) | .158 | .356 | .187 | .154 | +.042 [+.015, +.070] | none |
-| Probes + dense (problem only), the first stage | .165 | .372 | .200 | .163 | +.048 [+.030, +.067] | none |
-| Probes alone (with sketches) | .149 | .346 | .170 | .139 | +.032 [+.001, +.063] | 1 (sketch) |
-| Probes + dense (with sketches) | .185 | .400 | .222 | .177 | +.069 [+.043, +.095] | 1 (sketch) |
-| IDF probes + dense (with sketches) | .180 | **.454** | .225 | .173 | +.064 [+.037, +.091] | 1 (sketch) |
-| Taxonomy match alone | .175 | .371 | .209 | .174 | +.058 [+.028, +.089] | see sketch caveat |
-| **Taxonomy + first stage, fused** | **.206** | .445 | .240 | .200 | +.089 [+.053, +.124] | see sketch caveat |
-| Sonnet rerank of the first stage's top 50 | .191 | .372 | .245 | .194 | +.074 [+.045, +.106] | 2 (sketch, judge) |
-| **Sonnet rerank of the taxonomy's top 50 (stacked)** | **.229** | .445 | **.272** | **.221** | **+.113 [+.071, +.156]** | 2 (sketch, judge) |
-
-The stacked system beats the reranked first stage on test by +.038 [+.009, +.071]. Its edge over the taxonomy alone, +.024 [−.009, +.059], is not significant. All-151 numbers include the dev queries; use them only to compare with the paper. Regenerate this table by running `python summary.py` from `src/`.
-
-The lexical baseline uses BM25S with lowercased regex tokens, English stopword removal and stemming, a separate configuration from the original paper's `rank_bm25` baseline. A [reproduction audit](docs/reproduction_audit.md) reproduces the .059 score, checks the metrics against `trec_eval`, and re-scores OBLIQ-IR's released Math rankings on the same query splits. Its CPU-only runner is `python src/audit_reproduction.py --download` after installing `requirements-audit.txt`.
-
-### Reranker ablations (dev, 50 queries)
-
-| Variant | Dev NDCG@10 |
-|---|---|
-| First stage, no rerank | .158 |
-| Taxonomy, no rerank | .188 |
-| 0–3 grader, Sonnet 5.5 | .200 |
-| 0–3 grader, Opus 5.5 | .194 |
-| Describe each candidate's key insight, then grade 0–10 | .187 |
-| "Meta-program" framing of relevance | .199 |
-| In-context clustering of the query and candidates | .168 |
-| Top 100 from the IDF first stage, in two calls of 50 | .178 |
-| **0–3 grader on the taxonomy's top 50 (stacked)** | **.205** |
-
-Effort high, pseudo-relevance feedback from the judge's picks, and averaging several judges' grades also gave no gain.
-
-### A small model classifies as well as a large one
-
-On the 1,720 problems that both models labeled into the same taxonomy (dev queries, retrieval restricted to those problems):
-
-| Classifier | NDCG@10 | R@100 |
-|---|---|---|
-| First stage, no taxonomy | .047 | .146 |
-| Claude Sonnet 5.5 (picks up to 3 meta-programs from the full list, 20 problems per call) | .072 | .207 |
-| **Qwen3-8B (one yes/no probe per meta-program, local)** | **.096** | .202 |
-
-### What the benchmark's labels look like
-
-- **The gold labels are clusters.** Only 180 of the 3,508 problems are ever gold. Each query's gold set is the other members of its cluster.
-- **One cluster dominates.** A single 38-problem cluster covers 36 of the 151 queries: "evaluate a series or integral in closed form via special constants".
-- **That cluster is label-incomplete.** The corpus holds many unlabeled problems of exactly the same kind.
-- **So the reranker behaves differently by cluster size:**
-  - On the smaller clusters the judge separates gold from non-gold well (AUC 0.80–0.88), and stacking lifts dev NDCG@10 from .147 to .201.
-  - On the giant cluster the judge is at chance (AUC 0.53–0.57), and stacking lowers dev NDCG@10 from .334 to .220.
-- **The simple oracle overstates what's achievable.** Perfectly reordering the taxonomy's top 50 would give .519 on all queries, but most of that headroom sits in the cluster no content-based system can resolve.
+1. **Finish the real holdout.** Run the remaining 368 queries with the frozen run-2 config. That costs about $51 for both setups or about $32 for the loop alone. The run resumes from its checkpoints: `python src/pipeline.py loop final --final --max-usd <cap>`. The OpenRouter credit is spent; with an Anthropic API key, add `--backend anthropic` (same model, prompt and effort), and note the switch in [results/qac_live_writing_FROZEN.md](results/qac_live_writing_FROZEN.md) before running.
+2. **Pair the headline comparison.** Copy the listwise run's per-query results from the GPU machine (`writing_big/writing/rerank_aligned_k50_sonnet.jsonl`). This is free.
+3. **Untested ideas** (tune on synthetic first, then freeze):
+   - frontier-written example documents as extra positives before the first round;
+   - live budgets other than 50;
+   - one combined system: the loop for retrieval, then a listwise rerank of what it found;
+   - lowering latency, since the loop makes 2 Sonnet calls in sequence instead of 1.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/get_data.sh` | Downloads the Math task into `data/math/` |
-| `src/common.py` | Data loading, query unwrapping, NDCG@10 and Recall@100 |
-| `src/baselines.py` | BM25 and Qwen3-Embedding-0.6B baselines |
-| `src/make_probes.py` | Probe-bank generation (Opus 5.5), dedupe and k-means |
-| `src/make_sketches.py` | Solution sketches (Sonnet 5.5): Batches API for the corpus, direct calls for queries |
-| `src/annotate_hf.py` | Qwen3-8B probe annotator with manual prefix KV caching |
-| `src/annotate.py` | Shared prompt helpers and shard merging (its vLLM path does not run on V100) |
-| `src/pipeline.sh`, `src/recover.sh` | Sharded annotation across GPUs; redo of a lost shard |
-| `src/score.py` | Probe scoring (cos, hard, IDF, z) and RRF with dense |
-| `src/analyze.py` | Loss analysis of the probe runs |
-| `src/rerank.py` | First listwise 0–3 reranker (Batches API) |
-| `src/rerank2.py` | Reranker experiments on the dev/test split |
-| `src/prf.py` | Pseudo-relevance feedback from judge grades |
-| `src/taxonomy.py`, `src/tax_annotate.sh` | Taxonomy induction, classification and evaluation |
-| `src/summary.py` | The main results table |
-| `src/audit_reproduction.py` | Pinned-data BM25 comparisons, independent metric checks and OBLIQ-IR reference replay |
-| `probes/` | Probe candidates, the K = 500 bank and the taxonomy probe bank |
-| `sketches/` | Sonnet solution sketches for the corpus and the queries |
-| `taxonomy/` | The Opus taxonomy and Sonnet's labels for half the corpus |
-| `rerank/` | The dev/test split and every reranker run's grades |
-| `results/` | Saved result tables |
-| `docs/` | The original proposal and a progress report |
+| [src/pipeline.py](src/pipeline.py) | **Entry point.** One command per step (below), plus `status` and `test` |
+| [src/get_data.sh](src/get_data.sh) | Downloads real Writing-Style into `data/writing/` |
+| [src/synth_writing.py](src/synth_writing.py) | Builds the synthetic sets `data/writing_synth/` and `data/writing_synth2/` (`--v2`) |
+| [src/common.py](src/common.py) | Paths, data loading, per-query gold and metrics. `OBLIQ_TASK` picks `data/<task>/` (default `writing`) |
+| [src/score.py](src/score.py) | Reciprocal-rank fusion and run helpers |
+| [src/embed.py](src/embed.py) | LUAR-MUD (revision-pinned) and Style-Embedding on CUDA, MPS or CPU: embeddings and score matrices |
+| [src/baselines.py](src/baselines.py) | BM25 and Qwen3-Embedding-0.6B baselines |
+| [src/writing_big.py](src/writing_big.py) | Run 1: listwise Sonnet rerank (Message Batches API), style-description and prompt ablations, eval |
+| [src/verifier.py](src/verifier.py) | The live yes/no Sonnet verifier: prompt, verdict cache, budget cap, retries; OpenRouter or Anthropic API |
+| [src/qac_sim.py](src/qac_sim.py) | Feedback-loop update rules, simulated verifier, tune/eval protocol, bootstrap |
+| [src/qac_live.py](src/qac_live.py) | Run 2: pilot, selection, synthetic eval, checkpointed real-query run |
+| [tests/test_pipeline.py](tests/test_pipeline.py) | Unit tests, plus regression tests that replay both live runs from the cached verdicts |
+| [requirements.txt](requirements.txt) | Pinned dependencies |
+| `synthetic/writing_synth*/` | Queries and qrels of the synthetic sets (the corpus is regenerated) |
+| `results/` | Result tables, frozen configs and run logs for Writing-Style |
+| `docs/` | [Verifier feedback write-up](docs/verifier_feedback.md) and its figures |
+| `archive/` | Math, Twitter-Conflict and Congress work, plus cross-task diagnostics (see [archive/README.md](archive/README.md)) |
 
-Not committed: the benchmark data, Qwen annotations (`annotations/`, about 30 MB of `.npy`), dense scores and embeddings (`runs/`), and logs. Each can be regenerated with the steps below.
+Not committed (`.gitignore`): `data/`, `runs/` (embeddings, Sonnet verdict caches, per-query results) and the listwise reranker outputs in `writing_big/`.
 
 ## Reproducing
 
-The work was done on 8× V100-32GB (sm_70, CUDA driver ≤ 12.9), with two virtual environments:
+```bash
+python -m venv .venv-qac && .venv-qac/bin/pip install -r requirements.txt
+.venv-qac/bin/python src/pipeline.py status      # what is built, and how far each frozen run has got
+```
 
-- **`.venv`:** torch 2.14.1+cu126, sentence-transformers 6.2.0, bm25s 0.3.15, PyStemmer 3.1.0, anthropic 2.3.0, scikit-learn 1.7.2, numpy 2.2.6. Used for baselines, API calls and scoring.
-- **`.venv-vllm`:** torch 2.6.0, transformers 4.51.3. Used for Qwen3-8B annotation. Despite the name, vLLM's prefix-caching kernel fails on V100, so annotation uses plain transformers.
+Everything goes through [src/pipeline.py](src/pipeline.py). Steps default to the synthetic set (`writing_synth2`); `--real` selects the real queries, which every script still refuses to score without `--final`. Arguments after the step name go to the step's script, whose docstring lists them.
 
-Run the scripts from `src/` with `ANTHROPIC_API_KEY` set. Sketches, probes, the taxonomy and all reranker grades are committed, so the API steps (marked $) can be skipped.
+```bash
+python src/pipeline.py data                    # data/writing/ and data/writing_synth2/ (byte-identical to the committed qrels)
+python src/pipeline.py embed [--real]          # LUAR-MUD first stage; add `style` for Style-Embedding
+python src/pipeline.py baselines [--real]      # BM25 and Qwen3-Embedding-0.6B
 
-1. `./get_data.sh`
-2. `python baselines.py`: BM25 and dense, written to `runs/`.
-3. $ `python make_probes.py`: $1.49, Opus 5.5.
-4. $ `python make_sketches.py submit`, then `collect`, then `python make_sketches.py queries`: about $25.
-5. `./pipeline.sh`: probe annotation of the corpus and the queries, without and with sketches, on GPUs 1–5 (about 6.4 GPU-hours per variant). It then runs `score.py`. As written, it expects the problem-only corpus shards to have been launched by hand; see the comment in the script.
-6. $ `python taxonomy.py induce`: $1.64, Opus 5.5.
-7. `./tax_annotate.sh`: Qwen3-8B taxonomy classification, 4.9 GPU-hours. Then run `python taxonomy.py eval --split test`.
-8. $ `python rerank.py submit --variant sketch`, then `collect` (about $8), and `python rerank2.py run --variant grade-tax --split test` (about $11).
-9. `python summary.py`
+# run 1: listwise aligned rerank (ANTHROPIC_API_KEY); see the writing_big.py docstring
+python src/pipeline.py listwise rerank-submit --variant aligned
+python src/pipeline.py listwise rerank-collect --variant aligned
+python src/pipeline.py listwise eval
 
-Total API spend for the whole project, including every ablation, was about $98.
+# run 2: verifier feedback loop (OPENROUTER_API_KEY, or --backend anthropic for the live steps)
+python src/pipeline.py sim                                # simulated verifier, tune/eval protocol
+python src/pipeline.py loop pilot --n 20 --max-usd 3      # live verifier on tune: error rates and cost
+python src/pipeline.py loop select                        # pick and freeze the config (refuses once eval has run)
+python src/pipeline.py loop run --max-usd 16              # synthetic eval split, once
+python src/pipeline.py loop final --final --max-usd <cap> # real queries; resumes from checkpoints
+python src/pipeline.py loop final --final --report-only   # rescore the real checkpoints, no API calls
+
+python src/pipeline.py test                    # 18 tests; the regression ones replay both live runs offline
+```
+
+The laptop environment above (Apple MPS) reproduces every feedback-loop result; LUAR-MUD embeddings come out bit-identical. Run 1 and the dense baseline were run on the GPU machine (`.venv`: torch 2.14.1+cu126, sentence-transformers 6.2.0, anthropic 2.3.0), whose per-query rerank outputs are not in this repo.
 
 ## Caveats
 
-- The taxonomy annotation launcher includes generated query sketches by default. Its per-query cost needs to include sketch generation unless sketches are already available; a no-query-sketch taxonomy run has not been verified in the reproduction audit.
-- Only the Math task has been run so far.
-- The dense baseline is small (0.6B). A larger embedder, such as Qwen3-Embedding-8B, has not been tried yet.
-- Dev and test queries come from the same clusters. The taxonomy is unsupervised, but the reranker variant was chosen on dev queries from those clusters.
-- Every result is a single run, so there is no estimate of run-to-run variance from LLM sampling.
+- **Run 2 covers 144 of 512 real queries.** The full-set number could differ.
+- **The two frozen systems use different verifier formats:** run 1 ranks the top 50 in one listwise call; run 2 asks for yes/no verdicts in rounds of 25.
+- **Every result is a single run,** so there is no estimate of run-to-run variance from LLM sampling.
+- **The gains need a frontier model at query time.** Without one, LUAR alone (.207) is level with OBLIQ-IR (.211).

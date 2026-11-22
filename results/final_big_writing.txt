@@ -1,0 +1,8 @@
+system                                               | nDCG@10  R@100 | $/query   (writing, n=512)
+bm25                                                 |   0.073  0.210 | 
+qwen3-0.6b                                           |   0.044  0.101 | 
+style                                                |   0.076  0.210 | 
+LUAR-MUD (first stage)                               |   0.207  0.376 | 
+LUAR + sonnet aligned rerank top 50                  |   0.360  0.376 | 0.0773
+[paper] Gemini-Embedding-2 .164 | GPT-5.2 agent .061 | Oracle GPT-5.2 tournament .515
+[OBLIQ-IR] full .211 | frozen authorship teacher (LUAR) as retriever .206

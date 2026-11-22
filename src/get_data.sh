@@ -1,11 +1,13 @@
 #!/bin/bash
-# Download the OBLIQ-Bench Math Meta-Program task into data/math.
-set -euo pipefail
+# Download OBLIQ-Bench Writing-Style (analogues/writing) into data/writing/.
+# The Writing-Style synthetic sets use an external corpus: build them with synth_writing.py (and --v2).
+# The other tasks' downloader is archive/src/get_data.sh.
+set -uo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p data/math
-BASE=https://huggingface.co/datasets/dianetc/OBLIQ-Bench/resolve/main/analogues/math
+B=https://huggingface.co/datasets/dianetc/OBLIQ-Bench/resolve/main/analogues/writing
+mkdir -p data/writing
 for f in corpus/corpus.jsonl queries+qrels/queries.jsonl queries+qrels/qrels.tsv \
-         queries+qrels/qrels_pool.tsv queries+qrels/per_query_excluded_ids.json; do
-  curl -sSfL "$BASE/$f" -o "data/math/$(basename "$f")"
+         queries+qrels/per_query_excluded_ids.json; do
+  curl -sSfL "$B/$f" -o "data/writing/$(basename "$f")" 2>/dev/null || rm -f "data/writing/$(basename "$f")"
 done
-ls -l data/math
+ls -l data/writing
