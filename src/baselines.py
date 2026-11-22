@@ -1,18 +1,17 @@
 """BM25 and Qwen3-Embedding-0.6B baselines (gold qrels, plus pooled qrels when the task ships them).
 
-    OBLIQ_TASK=writing python baselines.py
+    OBLIQ_TASK=writing python baselines.py              # BM25 + dense
+    OBLIQ_TASK=writing python baselines.py --no-dense   # BM25 only
 """
 import json
 import sys
-from pathlib import Path
-
 import bm25s
 import numpy as np
 import Stemmer
 
-from common import DATA, TASK, evaluate, load, rank
+from common import DATA, evaluate, load, rank, runs_dir
 
-OUT = Path(__file__).resolve().parent.parent / "runs" / TASK
+OUT = runs_dir()
 OUT.mkdir(parents=True, exist_ok=True)
 
 corpus, queries, excluded = load()
@@ -41,13 +40,14 @@ qtok = bm25s.tokenize(qtexts, stopwords="en", stemmer=stemmer, show_progress=Fal
 bm = np.stack([retriever.get_scores(t) for t in qtok])
 report("bm25", bm)
 
-# Qwen3-Embedding-0.6B (fp16; V100 has no bf16)
+# Qwen3-Embedding-0.6B (fp16 on CUDA, as run on V100s, which have no bf16; fp32 elsewhere)
 if "--no-dense" not in sys.argv:
     import torch
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B", device="cuda",
-                                model_kwargs={"torch_dtype": torch.float16})
+    dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    model = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B", device=dev,
+                                model_kwargs={"torch_dtype": torch.float16 if dev == "cuda" else torch.float32})
     D = model.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
     Q = model.encode(qtexts, prompt_name="query", batch_size=32, normalize_embeddings=True)
     np.save(OUT / "qwen3_doc_emb.npy", D)

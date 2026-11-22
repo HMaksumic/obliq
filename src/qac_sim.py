@@ -1,4 +1,7 @@
-"""Query-as-classifier (QaC) retrieval with a simulated verifier. Synthetic tuning sets only.
+"""The verifier feedback loop, simulated: a gold-label verifier with optional noise. Synthetic set only.
+
+"QaC" (query-as-classifier) is the framing the project started from: treat each query as a classifier learned
+at query time from the verifier's verdicts. Rocchio feedback is the rule the live runs use (qac_live.py).
 
 The verifier is simulated from gold labels, so this script refuses any task that is not a synthetic
 set; the real queries are never loaded. The methods never read gold directly: an Oracle returns
@@ -19,24 +22,26 @@ score, then verified negatives.
 
 Protocol: queries are split once (seed 0) into tune and eval halves. Each method's hyperparameters
 are chosen on tune (mean nDCG@10 at budget 100) and only the chosen configuration is run on eval.
+Writing-Style queries are snippets, so the query itself counts as a positive for the learned rules.
 
-    OBLIQ_TASK=writing_synth2 python qac_sim.py --rep luar --query-is-doc
-    OBLIQ_TASK=twitter_synth2 python qac_sim.py --rep qwen3 --qrels qrels_impl.tsv
+    OBLIQ_TASK=writing_synth2 python qac_sim.py              # LUAR-MUD (embed.py luar)
+    OBLIQ_TASK=writing_synth2 python qac_sim.py --rep style  # Style-Embedding
 """
 import argparse
 import json
 import time
-from pathlib import Path
 
 import numpy as np
 from scipy.linalg import cho_factor, solve_triangular
 from scipy.optimize import minimize
 from scipy.special import expit
 
-from common import TASK, load, load_qrels, ndcg, recall
+from common import (ROOT, TASK, gold_items, is_synthetic, load, load_embeddings, load_qrels, ndcg, recall, runs_dir,
+                    write_json)
 
 SYNTH_ONLY = f"{TASK}: the simulated verifier reads gold labels, so only synthetic tasks are allowed"
-ROOT = Path(__file__).resolve().parent.parent
+QRELS = "qrels.tsv"
+QUERY_IS_DOC = True  # a Writing-Style query is itself a snippet by the author
 B, ROUNDS, U = 25, 4, 1000
 SEED = 0
 ALPHAS = [None, 1.0, 0.3, 0.1, 0.03, 0.01]  # None = raw vectors; else whitening shrinkage (1.0 = centering only)
@@ -44,39 +49,32 @@ ALPHAS = [None, 1.0, 0.3, 0.1, 0.03, 0.01]  # None = raw vectors; else whitening
 
 # ---------------------------------------------------------------- data and representation
 
-def setup(a):
-    assert "_synth" in TASK, SYNTH_ONLY
-    corpus, queries, excluded = load()
-    ids = [d["_id"] for d in corpus]
-    pos = {d: i for i, d in enumerate(ids)}
-    qrels = load_qrels(a.qrels)
-    X = np.load(ROOT / "runs" / TASK / f"{a.rep}_doc_emb.npy").astype(np.float32)
-    Qe = np.load(ROOT / "runs" / TASK / f"{a.rep}_query_emb.npy").astype(np.float32)
-    assert X.shape[0] == len(ids) and Qe.shape[0] == len(queries), (X.shape, Qe.shape, len(ids), len(queries))
-    items = []
-    for qi, q in enumerate(queries):
-        rel = {d: s for d, s in qrels.get(q["_id"], {}).items() if s > 0}
-        if not rel:
-            continue
-        ban = sorted(pos[d] for d in excluded.get(q["_id"], []) if d in pos)
-        gold = {pos[d] for d in rel}
-        assert not gold & set(ban), q["_id"]
-        items.append({"qid": q["_id"], "qi": qi, "rel": rel, "gold": gold, "ban": np.array(ban, dtype=int)})
-    items.sort(key=lambda it: it["qid"])
+def split(items):
+    """The one tune/eval split (seed 0) of the queries with gold; items must be sorted by query id."""
     perm = np.random.default_rng(SEED).permutation(len(items))
     half = len(items) // 2
-    tune = [items[i] for i in sorted(perm[:half])]
-    ev = [items[i] for i in sorted(perm[half:])]
+    return [items[i] for i in sorted(perm[:half])], [items[i] for i in sorted(perm[half:])]
+
+
+def setup(rep="luar"):
+    """Doc ids, doc and query embeddings, and the tune and eval items of the synthetic task."""
+    assert is_synthetic(), SYNTH_ONLY
+    corpus, queries, excluded = load()
+    X, Qe = load_embeddings(rep)
+    assert X.shape[0] == len(corpus) and Qe.shape[0] == len(queries), (X.shape, Qe.shape, len(corpus), len(queries))
+    ids, items = gold_items(corpus, queries, excluded, load_qrels(QRELS))
+    tune, ev = split(items)
     return ids, X, Qe, tune, ev
 
 
-_PHI = {}
+_PHI = {}  # (id(X), id(Qe), alpha) -> (X, Qe, P, Pq); X and Qe are kept so their ids cannot be reused
 
 
 def transform(X, Qe, alpha):
     """Rows L2-normalized; alpha=None keeps the encoder's vectors, else whitening with shrinkage alpha."""
-    if alpha in _PHI:
-        return _PHI[alpha]
+    key = (id(X), id(Qe), alpha)
+    if key in _PHI:
+        return _PHI[key][2:]
     if alpha is None:
         P, Pq = X.astype(np.float64), Qe.astype(np.float64)
     else:
@@ -88,8 +86,8 @@ def transform(X, Qe, alpha):
         P, Pq = (X - mu) @ W, (Qe - mu) @ W
     P = P / np.linalg.norm(P, axis=1, keepdims=True)
     Pq = Pq / np.linalg.norm(Pq, axis=1, keepdims=True)
-    _PHI[alpha] = (P.astype(np.float32), Pq.astype(np.float32))
-    return _PHI[alpha]
+    _PHI[key] = (X, Qe, P.astype(np.float32), Pq.astype(np.float32))
+    return _PHI[key][2:]
 
 
 def zs(v):
@@ -102,7 +100,7 @@ class Oracle:
     """The only reader of gold. Labels come back only for requested docs; noise is fixed per (query, doc)."""
 
     def __init__(self, it, N, budget, fn, fp):
-        assert "_synth" in TASK, SYNTH_ONLY
+        assert is_synthetic(), SYNTH_ONLY
         self.gold, self.budget, self.used = it["gold"], budget, 0
         self.ban = set(it["ban"].tolist())
         self.asked, self.order = set(), []
@@ -336,9 +334,10 @@ def grid(method, best_alpha):
 
 def main(a):
     t0 = time.time()
-    ids, X, Qe, tune, ev = setup(a)
+    ids, X, Qe, tune, ev = setup(a.rep)
+    a.query_is_doc = QUERY_IS_DOC
     gpq = np.mean([len(it["gold"]) for it in tune + ev])
-    print(f"{TASK} rep={a.rep} qrels={a.qrels}: {len(ids)} docs, dim {X.shape[1]}, queries with gold "
+    print(f"{TASK} rep={a.rep} qrels={QRELS}: {len(ids)} docs, dim {X.shape[1]}, queries with gold "
           f"{len(tune) + len(ev)} ({gpq:.1f} gold/query), tune {len(tune)} / eval {len(ev)}; "
           f"verifier batches of {B}, budget up to {B * ROUNDS}; query is a document: {a.query_is_doc}\n")
 
@@ -405,14 +404,12 @@ def main(a):
     for k, (nd, rc, n) in e1.items():
         print(f"   {k:12s} nDCG@10 {nd:.3f}  R@100 {rc:.3f}  ({n} half-splits)")
 
-    out = ROOT / "runs" / TASK / f"qac_sim_{a.rep}.json"
-    json.dump({"chosen": chosen, "eval": ev_res, "tune": tune_res, "eval_verified": asked}, open(out, "w"))
+    out = runs_dir() / f"qac_sim_{a.rep}.json"
+    write_json({"chosen": chosen, "eval": ev_res, "tune": tune_res, "eval_verified": asked}, out)
     print(f"\nper-query results: {out.relative_to(ROOT)}; {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--rep", required=True)
-    ap.add_argument("--qrels", default="qrels.tsv")
-    ap.add_argument("--query-is-doc", action="store_true")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--rep", default="luar", help="embeddings runs/<task>/<rep>_{doc,query}_emb.npy (embed.py)")
     main(ap.parse_args())

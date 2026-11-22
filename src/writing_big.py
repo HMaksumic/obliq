@@ -1,6 +1,9 @@
-"""Writing-Style: LUAR-MUD first stage, optional LLM style-description enrichment, and a listwise LLM
-verifier (aligned: judge authorship by style, ignore topic; generic: plain relevance) on the top K.
-Tests results/PREDICTION_writing.md on the synthetic set before anything touches real queries.
+"""Frozen run 1: LUAR-MUD first stage, then one listwise Sonnet call that ranks the top K (Message Batches API).
+
+Also holds the ablations that tested results/PREDICTION_writing.md on the synthetic set: LLM style
+descriptions as an extra index-time signal, and the aligned (judge authorship by style, ignore topic) vs
+generic (plain relevance) rerank prompt. Needs runs/<task>/luar_scores.npy (embed.py luar); eval also shows
+baselines.py and embed.py style if they were run. Outputs go to writing_big/<task>/ (gitignored).
 
     OBLIQ_TASK=writing_synth2 python writing_big.py describe-submit / describe-collect
     OBLIQ_TASK=writing_synth2 python writing_big.py embed-desc              # GPU
@@ -12,17 +15,14 @@ Real queries (OBLIQ_TASK=writing) are refused without --final.
 import argparse
 import json
 import random
-from pathlib import Path
-
 import numpy as np
 
-from common import TASK, evaluate, load
+from common import REAL, ROOT, TASK, evaluate, load, runs_dir
 from score import rrf, run_of
+from verifier import PRICE
 
-ROOT = Path(__file__).resolve().parent.parent
-RUNS = ROOT / "runs" / TASK
+RUNS = runs_dir()
 OUT = ROOT / "writing_big" / TASK
-PRICE = {"claude-sonnet-5-5": (2e-6, 10e-6), "claude-haiku-4-5": (1e-6, 5e-6), "claude-opus-5-5": (4e-6, 20e-6)}
 
 STYLE_PROMPT = """Describe the writing style of the passage below so that another passage by the same author, on a completely different topic, could be recognized from your description. Cover voice and persona, sentence length and rhythm, punctuation and formatting habits, vocabulary and register, and any recurring tics. Do not mention the topic or the content. 60 to 100 words.
 
@@ -187,7 +187,8 @@ def eval_(args):
         print(f"{name:52s} | {e['ndcg@10']:7.3f} {e['recall@100']:6.3f} | {cost}", flush=True)
 
     for name in ("bm25", "qwen3-0.6b", "style"):
-        show(name, R(np.load(RUNS / f"{name}_scores.npy")))
+        if (RUNS / f"{name}_scores.npy").exists():
+            show(name, R(np.load(RUNS / f"{name}_scores.npy")))
     base = R(L)
     show("LUAR-MUD (first stage)", base)
     if (RUNS / "styledesc_scores.npy").exists():
@@ -206,17 +207,18 @@ def eval_(args):
         show(f"LUAR + {model} {variant} rerank top {k[1:]}{tag}", apply(base, rows), f"{cost:.4f}")
 
 
+COMMANDS = {"describe-submit": describe_submit, "describe-collect": describe_collect, "embed-desc": embed_desc,
+            "rerank-submit": rerank_submit, "rerank-collect": rerank_collect, "eval": eval_}
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["describe-submit", "describe-collect", "embed-desc", "rerank-submit",
-                                    "rerank-collect", "eval"])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=list(COMMANDS))
     ap.add_argument("--variant", default="aligned", choices=["aligned", "generic"])
     ap.add_argument("--k", type=int, default=50)
     ap.add_argument("--model", default="claude-sonnet-5-5", choices=list(PRICE))
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--final", action="store_true")
     a = ap.parse_args()
-    if TASK == "writing" and not a.final:
-        raise SystemExit("writing holds the real queries, which are test-only; pass --final for the frozen run")
-    cmd = a.cmd.replace("-", "_").replace("eval", "eval_")
-    globals()[cmd](a)
+    if TASK == REAL and not a.final:
+        raise SystemExit(f"{REAL} holds the real queries, which are test-only; pass --final for the frozen run")
+    COMMANDS[a.cmd](a)

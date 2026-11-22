@@ -220,36 +220,32 @@ Finishing the real holdout comes first: it turns the headline into a full-benchm
 
 ## Reproducing
 
-Everything runs from `src/` on a laptop (Apple MPS) in the `.venv-qac` environment (torch 2.8.0, transformers 4.57.6, sentence-transformers 5.2.0). The `qac` prefix stands for query-as-classifier, the framing the project started from.
+The Writing-Style parts run on a laptop (Apple MPS) in the `.venv-qac` environment ([requirements.txt](../requirements.txt)), through `src/pipeline.py`. The `qac` prefix stands for query-as-classifier, the framing the project started from. `python src/pipeline.py test` replays both live runs from the cached verdicts and checks that every saved ranking and the numbers above come back.
 
 | File | What it holds |
 | --- | --- |
-| `src/qac_embed.py` | LUAR-MUD and Qwen3-Embedding embeddings, written to `runs/<task>/` |
+| `src/embed.py` | LUAR-MUD embeddings (revision-pinned), written to `runs/<task>/` |
 | `src/qac_sim.py` | Rocchio and the alternative update rules, the simulated verifier, the tune/eval protocol and the bootstrap |
-| `archive/src/qac_poolbias.py` | The Twitter pooling-bias check |
-| `src/qac_live.py` | The live Sonnet verifier: pilot, selection, synthetic eval, and the checkpointed real-query run |
-| `results/qac_sim_writing_synth2.txt`, `archive/results/qac_sim_twitter_synth2.txt` | Simulation output |
+| `src/verifier.py` | The live Sonnet verifier: prompt, cache, budget cap, retries; OpenRouter or Anthropic API backend |
+| `src/qac_live.py` | Pilot, selection, synthetic eval, and the checkpointed real-query run |
+| `results/qac_sim_writing_synth2.txt` | Simulation output |
 | `results/qac_live_writing_synth2.txt` | Pilot, selection and synthetic eval log |
 | `results/qac_live_writing_FROZEN.md` | The frozen config and both run plans, recorded before each run, with outcomes appended |
 | `results/qac_live_writing_final.txt` | The real-query run log |
 | `runs/writing_synth2/`, `runs/writing/` (gitignored) | Embeddings, Sonnet verdict caches, per-query results |
+| `archive/src/qac_poolbias.py`, `archive/results/qac_sim_twitter_synth2.txt` | The Twitter simulation and pooling-bias check |
 
 ```bash
-# data: get_data.sh (real Writing-Style), synth_writing.py --v2 (Writing-Style synthetic)
-# Twitter rows need the archived tasks: archive/src/get_data.sh and archive/src/link_synthetic.sh, run from the
-# pre-archive layout (commit 58e902a); see archive/README.md
-OBLIQ_TASK=writing_synth2 python qac_embed.py luar
-OBLIQ_TASK=twitter_synth2 python qac_embed.py qwen
-OBLIQ_TASK=writing_synth2 python qac_sim.py --rep luar --query-is-doc
-OBLIQ_TASK=twitter_synth2 python qac_sim.py --rep qwen3 --qrels qrels_impl.tsv
-OBLIQ_TASK=twitter_synth2 python qac_poolbias.py --qrels qrels_impl.tsv  # archived: run at commit 58e902a
+python src/pipeline.py data                  # real Writing-Style + synthetic set (synth_writing.py --v2)
+python src/pipeline.py embed                 # LUAR-MUD, synthetic set
+python src/pipeline.py sim                   # simulation -> results/qac_sim_writing_synth2.txt
 
-# live verifier (needs OPENROUTER_API_KEY)
-OBLIQ_TASK=writing_synth2 python qac_live.py pilot --n 20 --max-usd 3
-OBLIQ_TASK=writing_synth2 python qac_live.py select
-OBLIQ_TASK=writing_synth2 python qac_live.py run --max-usd 16
-OBLIQ_TASK=writing python qac_embed.py luar
-OBLIQ_TASK=writing python qac_live.py final --final --max-usd <cap>   # resumes from checkpoints
+# live verifier (OPENROUTER_API_KEY)
+python src/pipeline.py loop pilot --n 20 --max-usd 3
+python src/pipeline.py loop select
+python src/pipeline.py loop run --max-usd 16
+python src/pipeline.py embed --real
+python src/pipeline.py loop final --final --max-usd <cap>   # resumes from checkpoints
 ```
 
-`qac_sim.py`'s synthetic-only guard now sits where gold is read (`setup()` and the simulated verifier) rather than on import, so `qac_live.py` can reuse the methods on real data.
+The Twitter rows were produced before the repo was refocused on Writing-Style. To rerun them, check out commit `58e902a` and run, from `src/`: `OBLIQ_TASK=twitter_synth2 python qac_embed.py qwen`, then `python qac_sim.py --rep qwen3 --qrels qrels_impl.tsv` and `python qac_poolbias.py --qrels qrels_impl.tsv` with the same task (data via `get_data.sh` and `link_synthetic.sh`).

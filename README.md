@@ -43,7 +43,7 @@ nDCG@10 on the real queries. Baselines are from the OBLIQ-Bench paper and from O
 
 ## Next steps
 
-1. **Finish the real holdout.** Run the remaining 368 queries with the frozen run-2 config. That costs about $51 for both setups or about $32 for the loop alone. The run resumes from its checkpoints: `OBLIQ_TASK=writing python qac_live.py final --final --max-usd <cap>`.
+1. **Finish the real holdout.** Run the remaining 368 queries with the frozen run-2 config. That costs about $51 for both setups or about $32 for the loop alone. The run resumes from its checkpoints: `python src/pipeline.py loop final --final --max-usd <cap>`. The OpenRouter credit is spent; with an Anthropic API key, add `--backend anthropic` (same model, prompt and effort), and note the switch in [results/qac_live_writing_FROZEN.md](results/qac_live_writing_FROZEN.md) before running.
 2. **Pair the headline comparison.** Copy the listwise run's per-query results from the GPU machine (`writing_big/writing/rerank_aligned_k50_sonnet.jsonl`). This is free.
 3. **Untested ideas** (tune on synthetic first, then freeze):
    - frontier-written example documents as extra positives before the first round;
@@ -55,16 +55,19 @@ nDCG@10 on the real queries. Baselines are from the OBLIQ-Bench paper and from O
 
 | Path | Contents |
 |---|---|
+| [src/pipeline.py](src/pipeline.py) | **Entry point.** One command per step (below), plus `status` and `test` |
 | [src/get_data.sh](src/get_data.sh) | Downloads real Writing-Style into `data/writing/` |
 | [src/synth_writing.py](src/synth_writing.py) | Builds the synthetic sets `data/writing_synth/` and `data/writing_synth2/` (`--v2`) |
-| [src/common.py](src/common.py) | Data loading and metrics. `OBLIQ_TASK` picks `data/<task>/` (default `writing`) |
+| [src/common.py](src/common.py) | Paths, data loading, per-query gold and metrics. `OBLIQ_TASK` picks `data/<task>/` (default `writing`) |
 | [src/score.py](src/score.py) | Reciprocal-rank fusion and run helpers |
+| [src/embed.py](src/embed.py) | LUAR-MUD (revision-pinned) and Style-Embedding on CUDA, MPS or CPU: embeddings and score matrices |
 | [src/baselines.py](src/baselines.py) | BM25 and Qwen3-Embedding-0.6B baselines |
-| [src/style_enc.py](src/style_enc.py) | LUAR-MUD and Style-Embedding retrievers (GPU) |
-| [src/writing_big.py](src/writing_big.py) | Run 1: style descriptions, aligned/generic listwise Sonnet rerank, eval (Anthropic API) |
-| [src/qac_embed.py](src/qac_embed.py) | LUAR-MUD (and Qwen3) embeddings on MPS or CUDA, for the loop |
+| [src/writing_big.py](src/writing_big.py) | Run 1: listwise Sonnet rerank (Message Batches API), style-description and prompt ablations, eval |
+| [src/verifier.py](src/verifier.py) | The live yes/no Sonnet verifier: prompt, verdict cache, budget cap, retries; OpenRouter or Anthropic API |
 | [src/qac_sim.py](src/qac_sim.py) | Feedback-loop update rules, simulated verifier, tune/eval protocol, bootstrap |
-| [src/qac_live.py](src/qac_live.py) | Run 2: live Sonnet verifier (OpenRouter), pilot, selection, synthetic eval, checkpointed real run |
+| [src/qac_live.py](src/qac_live.py) | Run 2: pilot, selection, synthetic eval, checkpointed real-query run |
+| [tests/test_pipeline.py](tests/test_pipeline.py) | Unit tests, plus regression tests that replay both live runs from the cached verdicts |
+| [requirements.txt](requirements.txt) | Pinned dependencies |
 | `synthetic/writing_synth*/` | Queries and qrels of the synthetic sets (the corpus is regenerated) |
 | `results/` | Result tables, frozen configs and run logs for Writing-Style |
 | `docs/` | [Verifier feedback write-up](docs/verifier_feedback.md) and its figures |
@@ -74,35 +77,35 @@ Not committed (`.gitignore`): `data/`, `runs/` (embeddings, Sonnet verdict cache
 
 ## Reproducing
 
-Two environments:
-- **`.venv-qac`:** laptop with Apple MPS. torch 2.8.0, transformers 4.57.6, sentence-transformers 5.2.0. Used for the feedback loop.
-- **`.venv`:** GPU machine. torch 2.14.1+cu126, sentence-transformers 6.2.0, bm25s 0.3.15, anthropic 2.3.0. Used for baselines, `style_enc.py` and run 1.
+```bash
+python -m venv .venv-qac && .venv-qac/bin/pip install -r requirements.txt
+.venv-qac/bin/python src/pipeline.py status      # what is built, and how far each frozen run has got
+```
 
-Run everything from `src/`.
+Everything goes through [src/pipeline.py](src/pipeline.py). Steps default to the synthetic set (`writing_synth2`); `--real` selects the real queries, which every script still refuses to score without `--final`. Arguments after the step name go to the step's script, whose docstring lists them.
 
 ```bash
-# data
-./get_data.sh                          # real task -> data/writing/
-python synth_writing.py --v2           # synthetic -> data/writing_synth2/ (byte-identical to the committed qrels)
-
-# baselines and first stage
-OBLIQ_TASK=writing python baselines.py
-OBLIQ_TASK=writing_synth2 python style_enc.py
+python src/pipeline.py data                    # data/writing/ and data/writing_synth2/ (byte-identical to the committed qrels)
+python src/pipeline.py embed [--real]          # LUAR-MUD first stage; add `style` for Style-Embedding
+python src/pipeline.py baselines [--real]      # BM25 and Qwen3-Embedding-0.6B
 
 # run 1: listwise aligned rerank (ANTHROPIC_API_KEY); see the writing_big.py docstring
-OBLIQ_TASK=writing_synth2 python writing_big.py rerank-submit --variant aligned
-OBLIQ_TASK=writing_synth2 python writing_big.py rerank-collect --variant aligned
-OBLIQ_TASK=writing_synth2 python writing_big.py eval
+python src/pipeline.py listwise rerank-submit --variant aligned
+python src/pipeline.py listwise rerank-collect --variant aligned
+python src/pipeline.py listwise eval
 
-# run 2: verifier feedback loop (OPENROUTER_API_KEY for the live steps)
-OBLIQ_TASK=writing_synth2 python qac_embed.py luar
-OBLIQ_TASK=writing_synth2 python qac_sim.py --rep luar --query-is-doc
-OBLIQ_TASK=writing_synth2 python qac_live.py pilot --n 20 --max-usd 3
-OBLIQ_TASK=writing_synth2 python qac_live.py select
-OBLIQ_TASK=writing_synth2 python qac_live.py run --max-usd 16
-OBLIQ_TASK=writing python qac_embed.py luar
-OBLIQ_TASK=writing python qac_live.py final --final --max-usd <cap>   # resumes from checkpoints
+# run 2: verifier feedback loop (OPENROUTER_API_KEY, or --backend anthropic for the live steps)
+python src/pipeline.py sim                                # simulated verifier, tune/eval protocol
+python src/pipeline.py loop pilot --n 20 --max-usd 3      # live verifier on tune: error rates and cost
+python src/pipeline.py loop select                        # pick and freeze the config (refuses once eval has run)
+python src/pipeline.py loop run --max-usd 16              # synthetic eval split, once
+python src/pipeline.py loop final --final --max-usd <cap> # real queries; resumes from checkpoints
+python src/pipeline.py loop final --final --report-only   # rescore the real checkpoints, no API calls
+
+python src/pipeline.py test                    # 18 tests; the regression ones replay both live runs offline
 ```
+
+The laptop environment above (Apple MPS) reproduces every feedback-loop result; LUAR-MUD embeddings come out bit-identical. Run 1 and the dense baseline were run on the GPU machine (`.venv`: torch 2.14.1+cu126, sentence-transformers 6.2.0, anthropic 2.3.0), whose per-query rerank outputs are not in this repo.
 
 ## Caveats
 
