@@ -7,6 +7,7 @@
     python src/pipeline.py sim                            # feedback loop, simulated verifier (qac_sim.py)
     python src/pipeline.py loop pilot|select|run          # feedback loop, live verifier, synthetic (qac_live.py)
     python src/pipeline.py loop final --final --max-usd X # frozen real-query run, resumable
+    python src/pipeline.py loop robust --final --backend prime --max-usd X  # run 3: robust Rocchio, resumable
     python src/pipeline.py listwise <cmd> [--real]        # frozen run 1, listwise rerank (writing_big.py)
     python src/pipeline.py test                           # unit and regression tests
 
@@ -100,7 +101,7 @@ def main():
         return test(rest)
     script, task = STEPS[a.step]
     if a.step == "loop":
-        task = REAL if rest[:1] == ["final"] or a.real else SYNTH  # qac_live.py refuses pilot/select/run on REAL
+        task = REAL if rest[:1] in (["final"], ["robust"]) or a.real else SYNTH  # qac_live.py refuses pilot/select/run on REAL
     elif a.real:
         task = REAL
     run([sys.executable, script, *rest], task)

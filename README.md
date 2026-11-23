@@ -1,6 +1,6 @@
 # obliq-retrieval: Writing-Style
 
-This repo works on the **Writing-Style** task of [OBLIQ-Bench](https://huggingface.co/datasets/dianetc/OBLIQ-Bench) (`analogues/writing`). Given one snippet, the task is to find the other snippets by the same author, whatever their topic. The corpus has 10,389 snippets and 512 queries, with 9 gold snippets per query. Relevance depends on an attribute the text never states (authorship), so topical retrieval fails.
+This repo works on the **Writing-Style** task of [OBLIQ-Bench](https://huggingface.co/datasets/dianetc/OBLIQ-Bench) (`analogues/writing`). Given one snippet, the task is to find the other snippets by the same author, whatever their topic. The corpus has 10,389 snippets and 512 queries, with 4-19 gold snippets per query (9 on average). The queries come from 55 authors, and only 513 documents are a query or gold snippet; the other 9,876 are filler ([results/artifact_audit.md](results/artifact_audit.md)). Relevance depends on an attribute the text never states (authorship), so topical retrieval fails.
 
 Class project. Earlier work on three other OBLIQ-Bench tasks (Math, Twitter-Conflict, Congress) is in [`archive/`](archive/README.md).
 
@@ -17,13 +17,16 @@ nDCG@10 on the real queries. Baselines are from the OBLIQ-Bench paper and from O
 | *OBLIQ-IR (fine-tuned 3B retriever + 27B reranker)* | 512 | *.211* | | |
 | LUAR-MUD authorship encoder (first stage) | 512 | .207 | .376 | 0 |
 | LUAR + aligned Sonnet listwise rerank of the top 50 (frozen run 1) | 512 | .360 | .376 | 0.077 |
-| LUAR + yes/no Sonnet verdicts on the top 50 ("cascade", paired baseline) | first 144 | .408 | .422 | 0.086 |
-| **LUAR + verifier feedback loop, 50 verdicts (frozen run 2)** | **first 144** | **.607** | **.645** | 0.086 |
+| LUAR + yes/no Sonnet verdicts on the top 50 ("cascade", paired baseline) | 512 | .382 | .388 | 0.086 |
+| LUAR + verifier feedback loop, 50 verdicts (frozen run 2) | 512 | .562 | .617 | 0.086 |
+| **Robust Rocchio feedback loop, 50 verdicts (frozen run 3)** | **512** | **.609** | **.678** | ~0.09 |
 
-- **Current best: the verifier feedback loop,** written up in [docs/verifier_feedback.md](docs/verifier_feedback.md). Sonnet judges 25 candidates, the query vector moves toward the confirmed ones (Rocchio), and it judges 25 more. Against the cascade with the same verifier and budget, the loop gains **+.199 [+.162, +.238]** (paired, better on 100 queries, worse on 19).
-- **The run is incomplete:** it stopped at 144 of 512 queries when the API credit ran out. The 144 are a fixed random prefix: LUAR alone scores .211 on them and .207 on all 512.
-- **The comparison with run 1 (.360) is unpaired** until the per-query listwise results are copied over (next steps, item 2).
-- The paper's oracle GPT-5.2 tournament scores .515.
+- **Current best: robust Rocchio** ([src/feedback.py](src/feedback.py)), selected on synthetic data only ([results/rocchio_lab.md](results/rocchio_lab.md)) and tested once on all 512 real queries ([results/run3_robust_FROZEN.md](results/run3_robust_FROZEN.md)). It changes the frozen loop in four ways aimed at Sonnet mistaking another author for the query's author: a CSLS hubness correction, a shrunk Rocchio weight when few positives are confirmed, a little Style-Embedding fused into LUAR, and five rounds of 10 verdicts instead of two of 25.
+- **Run 3, all 512 queries, paired:** robust - frozen loop **+.047**, 95% CI [+.029, +.068] resampling the 55 query authors (better for 40 authors, worse for 13); robust - cascade +.227 [+.195, +.258]; frozen loop - cascade +.179 [+.151, +.208].
+- **Validity checks** ([results/run3_robust_FROZEN.md](results/run3_robust_FROZEN.md), [results/artifact_audit.md](results/artifact_audit.md)): no label leakage (with an uninformative verifier every arm falls to .02-.11) and no real data in selection. Robust - loop holds with filler removed (+.050 [+.032, +.070]), so it is authorship. The loop's gain over the cascade is partly separating filler from the 513 query and gold snippets: a cascade given perfect filler removal would score .53-.58, so the real-data cascade-to-loop gain overstates the authorship effect.
+- **Run 2's .607 was its first 144 queries,** which are easier than average; on all 512 the frozen loop scores .562. On those same 144, robust Rocchio scores .657.
+- **The comparison with run 1 (.360) is unpaired** until the per-query listwise results are copied over (next steps).
+- The paper's oracle GPT-5.2 tournament scores .515; OBLIQ-IR, the best published system, .211.
 
 ## What we've learned
 

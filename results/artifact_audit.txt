@@ -1,0 +1,63 @@
+== Setup: 512 queries from 55 authors; 513 non-filler docs, 9876 filler; qrels-incomplete same-author pairs: 0; replay of all arms from cached verdicts reproduces the saved run (top 100 and judged docs) on every query
+
+== 1. LUAR restricted to the 513 non-filler docs (oracle filler removal; banned docs removed)
+   LUAR, full corpus      nDCG@10 0.207 [0.177, 0.239]   R@100 0.376 [0.337, 0.418]
+   LUAR, non-filler only  nDCG@10 0.294 [0.260, 0.328]   R@100 0.669 [0.629, 0.709]
+   difference             nDCG@10 0.087 [0.073, 0.103]
+   random order of the non-filler docs (perfect separation, no authorship): nDCG@10 0.020 [0.018, 0.022]
+
+== 2. What each system puts in its top 10, top 100 and judged 50 (mean docs per query, author-clustered CI)
+   (LUAR's judged 50 = its top 50 = the cascade's judged docs; loop = run 2's frozen loop, all 512 via run 3)
+   LUAR     top 10     gold 1.43 [1.22, 1.64]      wrong-author non-filler 3.43 [3.10, 3.77]      filler 5.15 [4.76, 5.53]
+   LUAR     top 100    gold 3.28 [2.87, 3.68]      wrong-author non-filler 24.60 [22.01, 27.28]   filler 72.12 [69.34, 74.82]
+   LUAR     judged 50  gold 2.59 [2.24, 2.94]      wrong-author non-filler 14.25 [12.80, 15.74]   filler 33.16 [31.60, 34.68]
+   cascade  top 10     gold 2.41 [2.08, 2.74]      wrong-author non-filler 2.13 [1.86, 2.40]      filler 5.46 [5.07, 5.85]
+   cascade  top 100    gold 3.42 [2.99, 3.83]      wrong-author non-filler 19.03 [17.09, 21.09]   filler 77.55 [75.45, 79.59]
+   cascade  judged 50  gold 2.59 [2.23, 2.94]      wrong-author non-filler 14.25 [12.77, 15.76]   filler 33.16 [31.58, 34.71]
+   loop     top 10     gold 4.13 [3.52, 4.74]      wrong-author non-filler 3.47 [3.05, 3.92]      filler 2.40 [1.96, 2.86]
+   loop     top 100    gold 5.71 [4.74, 6.79]      wrong-author non-filler 46.26 [42.93, 49.49]   filler 48.04 [44.68, 51.56]
+   loop     judged 50  gold 4.72 [3.89, 5.57]      wrong-author non-filler 24.91 [23.58, 26.29]   filler 20.38 [18.90, 21.95]
+   robust   top 10     gold 4.56 [3.96, 5.14]      wrong-author non-filler 3.16 [2.74, 3.59]      filler 2.27 [1.90, 2.69]
+   robust   top 100    gold 6.21 [5.27, 7.21]      wrong-author non-filler 45.91 [43.02, 48.77]   filler 47.88 [44.99, 51.02]
+   robust   judged 50  gold 5.47 [4.55, 6.42]      wrong-author non-filler 25.41 [24.14, 26.68]   filler 19.12 [17.71, 20.61]
+
+   Sonnet's yes-rate by document type (verdicts in each arm's 50 judged docs; 'all' = every unique cached verdict)
+   cascade  gold 89.4% [85.7%, 92.8%] (n=1326) | wrong-author non-filler 5.7% [4.2%, 7.3%] (n=7297) | filler 1.9% [1.4%, 2.3%] (n=16977)
+   loop     gold 87.6% [83.6%, 90.9%] (n=2416) | wrong-author non-filler 6.1% [4.7%, 7.8%] (n=12752) | filler 3.6% [2.6%, 4.8%] (n=10432)
+   robust   gold 88.2% [84.6%, 91.4%] (n=2800) | wrong-author non-filler 7.6% [5.9%, 9.5%] (n=13011) | filler 6.2% [4.7%, 7.9%] (n=9789)
+   all      gold 87.3% [83.6%, 90.4%] (n=2946) | wrong-author non-filler 6.0% [4.7%, 7.5%] (n=18960) | filler 3.0% [2.3%, 3.8%] (n=26186)
+
+   The decisive comparison: the same rankings with filler removed (non-filler only), nDCG@10
+   LUAR     full corpus 0.207 [0.177, 0.239]   non-filler only 0.294 [0.261, 0.328]
+   cascade  full corpus 0.382 [0.341, 0.422]   non-filler only 0.433 [0.394, 0.471]
+   loop     full corpus 0.562 [0.503, 0.618]   non-filler only 0.585 [0.529, 0.638]
+   robust   full corpus 0.609 [0.551, 0.665]   non-filler only 0.635 [0.581, 0.687]
+   cascade - LUAR:  full corpus 0.175 [0.153, 0.197]   non-filler only 0.139 [0.118, 0.160]
+   loop - LUAR:  full corpus 0.355 [0.310, 0.398]   non-filler only 0.291 [0.247, 0.332]
+   loop - cascade:  full corpus 0.179 [0.151, 0.207]   non-filler only 0.152 [0.122, 0.179]
+   robust - loop:  full corpus 0.047 [0.028, 0.068]   non-filler only 0.050 [0.032, 0.070]
+   robust - cascade:  full corpus 0.227 [0.194, 0.257]   non-filler only 0.202 [0.171, 0.231]
+
+== 3. Author-blind, query-independent rules (fixed in advance; one ranking for every query)
+   length   separates non-filler from filler with AUC 0.722 (19% of its top 513 are non-filler) | nDCG@10 0.004 [0.000, 0.010]  R@100 0.078 [0.048, 0.111]
+   density  separates non-filler from filler with AUC 0.868 (29% of its top 513 are non-filler) | nDCG@10 0.013 [0.004, 0.025]  R@100 0.075 [0.048, 0.104]
+   both     separates non-filler from filler with AUC 0.906 (47% of its top 513 are non-filler) | nDCG@10 0.005 [0.000, 0.011]  R@100 0.112 [0.074, 0.154]
+
+== 4. Prime vs OpenRouter
+   Request: identical by construction. verifier.Prime subclasses verifier.OpenRouter and changes only the URL and key; both send model anthropic/claude-sonnet-5.5, max_tokens 16000, reasoning effort medium, the same strict JSON schema and the same prompt (verifier.PROMPT, candidates shuffled by a fixed seed). Not recorded: the response's model id (only the provider field; Prime reports none).
+   OpenRouter (run 2)   575 cached calls; anomalous records (doc order, verdict count, missing usage) 0; prompt tokens = 0.3135 x chars + 329 (rebuilt prompts); completion tokens per candidate median 13.4; reasoning tokens > 0 in 31 calls
+   Prime (run 3)        3417 cached calls; anomalous records (doc order, verdict count, missing usage) 0; prompt tokens = 0.3127 x chars + 331 (rebuilt prompts); completion tokens per candidate median 14.5; reasoning tokens > 0 in 99 calls
+   Failed attempts: not recoverable. The verifier keeps only successful calls; an empty, error, truncated or unparseable reply (anything that is not JSON whose ids are exactly 1..k) was retried, and no query failed in either run's log. Every cached verdict therefore came from a reply that parsed strictly; there was no lenient parsing.
+
+   Miss rate on gold (verdict 'no' on a gold doc), author-clustered CIs:
+   cascade candidates (LUAR top 50)   first 144, OpenRouter  6.2% [3.2%, 9.8%]  (gold judged 390)
+   cascade candidates (LUAR top 50)   other 368, Prime       12.4% [8.3%, 17.1%]  (gold judged 936)
+   loop candidates                    first 144, OpenRouter  10.1% [6.6%, 14.2%]  (gold judged 705)
+   loop candidates                    other 368, Prime       13.4% [9.5%, 18.0%]  (gold judged 1711)
+   within author, cascade candidates, Prime - OpenRouter miss rate: +4.7% [-0.9%, +10.0%] over the 51 authors judged in both parts
+
+== 5. Oracle-separation cascade (perfect filler removal, then Sonnet judges LUAR's top 50 non-filler docs)
+   gold among the 50 judged: 4.50 [4.01, 5.00] per query (cascade 2.59, loop 4.72, robust 5.47)
+   cached Sonnet verdicts cover 58% of these judgments
+   nDCG@10, non-filler pool: uncached = 'no' 0.532 [0.488, 0.577] | uncached = perfect 0.575 [0.532, 0.616]
+   compare (non-filler only): cascade 0.433, loop 0.585, robust 0.635

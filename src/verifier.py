@@ -4,8 +4,9 @@ Shared by every live step of the feedback loop (qac_live.py). Verdicts are cache
 file, one line per call, so a rerun or a resumed run never pays twice, and every arm that asks about the same
 document within a query gets the same verdict.
 
-Two backends send the same prompt, model and effort:
-  openrouter  OpenRouter chat completions (OPENROUTER_API_KEY). Every frozen run so far used this one.
+Three backends send the same prompt, model and effort:
+  openrouter  OpenRouter chat completions (OPENROUTER_API_KEY). Runs 1 and 2 (to 144 real queries) used this one.
+  prime       Prime Intellect's inference gateway (PRIME_API_KEY), same model id as OpenRouter.
   anthropic   The Anthropic Messages API (ANTHROPIC_API_KEY or an `ant auth login` profile).
 Each cached call records its backend. Switching backends mid-run keeps the model, prompt and effort, but record
 the switch in the frozen-config file before running. No refusal fallback is configured on purpose: a fallback
@@ -89,6 +90,25 @@ class OpenRouter:
                      (u.get("completion_tokens_details") or {}).get("reasoning_tokens"), d.get("provider"))
 
 
+class Prime(OpenRouter):
+    """Prime Intellect's inference gateway (PRIME_API_KEY): OpenAI-compatible and serving the same model id as
+    OpenRouter. Its default reasoning effort for this model is "high", so the frozen "medium" is always sent.
+    The cost comes from the response's usage.cost when present, else from the token counts at list price."""
+    name, model = "prime", MODEL
+    URL = "https://api.pinference.ai/api/v1/chat/completions"
+
+    def __init__(self):
+        import requests
+        self.session, self.key = requests.Session(), os.environ["PRIME_API_KEY"]
+
+    def __call__(self, prompt):
+        rep = super().__call__(prompt)
+        if not rep.cost and rep.prompt_tokens is not None:
+            pi, po = PRICE["claude-sonnet-5-5"]
+            rep.cost = rep.prompt_tokens * pi + (rep.completion_tokens or 0) * po
+        return rep
+
+
 class Anthropic:
     name, model = "anthropic", "claude-sonnet-5-5"
 
@@ -107,22 +127,29 @@ class Anthropic:
                      m.usage.input_tokens, m.usage.output_tokens, None, "anthropic")
 
 
-BACKENDS = {"openrouter": OpenRouter, "anthropic": Anthropic}
+BACKENDS = {"openrouter": OpenRouter, "prime": Prime, "anthropic": Anthropic}
 
 
 class Verifier:
     """Cached, budget-capped yes/no verdicts. Thread-safe: queries run in parallel and share one instance.
 
-    path      JSONL cache; existing lines are loaded, and their cost counts toward max_usd
-    max_usd   hard cap on the cost recorded in this cache; no call starts once it is reached
-    backend   a name in BACKENDS, or any callable prompt -> Reply (the tests pass a fake)
+    path        JSONL cache; existing lines are loaded, and their cost counts toward max_usd
+    max_usd     hard cap on the cost recorded in this cache; no call starts once it is reached
+    backend     a name in BACKENDS, or any callable prompt -> Reply (the tests pass a fake)
+    seed_paths  other caches whose verdicts are reused read-only; their cost does not count toward max_usd
     """
 
     ATTEMPTS = 6
 
-    def __init__(self, path, max_usd, backend="openrouter"):
+    def __init__(self, path, max_usd, backend="openrouter", seed_paths=()):
         self.path, self.max_usd, self.lock = path, max_usd, threading.Lock()
         self.v, self.cost, self.calls, self.wasted, self.qc = {}, 0.0, 0, 0.0, {}
+        self.seeded = 0
+        for sp in seed_paths:
+            with open(sp) as f:
+                for r in map(json.loads, f):
+                    self.v.update({(r["qid"], d): y for d, y in zip(r["docs"], r["verdicts"])})
+                    self.seeded += len(r["docs"])
         if path.exists():
             with open(path) as f:
                 recs = [json.loads(l) for l in f]

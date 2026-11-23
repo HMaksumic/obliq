@@ -151,7 +151,7 @@ On the first 144 of the 512 real queries, the frozen feedback loop scores 0.607 
 
 **Protocol**
 
-- **Data:** OBLIQ-Bench `analogues/writing`: 10,389 documents, 512 queries, 9 gold each. LUAR embeddings computed on MPS reproduce the repo's published first stage (0.207 / 0.376).
+- **Data:** OBLIQ-Bench `analogues/writing`: 10,389 documents, 512 queries, 4-19 gold each (9 on average; corrected 2026-11-22). LUAR embeddings computed on MPS reproduce the repo's published first stage (0.207 / 0.376).
 - **Recorded before any real query was judged:** the frozen config, unchanged, and a fixed query order (a seed-0 permutation of the sorted ids), run 8 at a time. A query counts only if both methods finish it. The run stops when the credit runs out, and the primary analysis is the paired loop − cascade difference.
 - **Checkpoints:** each finished query is written to disk at once, and a batch of queries starts only if the remaining budget can finish it.
 - **Stopping:** the run stopped at 141 queries on the $19.85 cap. At the user's request it resumed with the cap raised to the key's full credit, and stopped at 144 ($20.13 spent).
