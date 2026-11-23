@@ -494,9 +494,128 @@ def cmd_sweep(a):
     print(f"   {time.time() - t0:.0f}s")
 
 
+# ---------------------------------------------------------------- verifier-quality curve (descriptive, no selection)
+
+CURVE_SCALES = (0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0)
+CURVE_GRID = (0.0, 1.0, 2.0, 4.0, 8.0)
+RANDOM_ACCEPT = 0.04  # uninformative endpoint: every doc accepted with this probability, gold or not
+
+
+def scaled_noise(miss_x, fa_x):
+    """Sonnet's fitted confusion model with its miss rate scaled by miss_x and its false alarms by fa_x.
+
+    fa_x scales both the base false-alarm rate p0 and the probability pi that a wrong author is confused with
+    the query's author; pc (acceptance of a confused author's posts) stays at its fitted value. x = 1 is the
+    fitted Sonnet verifier, 0 is error-free, larger is weaker."""
+    from scipy.special import logit
+    p = json.loads(NOISE_FILE.read_text())
+    m = p["confusion"]
+    pi = min(1.0, fa_x * float(expit(m["pi_logit"])))
+    return {"miss": min(1.0, miss_x * p["miss"]), "false_alarm": min(1.0, fa_x * p["false_alarm"]),
+            "confusion": dict(m, p0=min(1.0, fa_x * m["p0"]), pi_logit=float(logit(pi)), pi_slope=0.0)}
+
+
+def curve_arms():
+    import feedback as F
+    return {"cascade": CASCADE, "loop": FROZEN, "robust": dict(FROZEN, **F.CANDIDATE_B)}
+
+
+def curve_point(D, qset, seeds, miss_x, fa_x, random_accept=None):
+    """Per arm, per query (averaged over seeds): nDCG@10, R@100, gold judged, gold accepted, other judged,
+    other accepted. Draws are shared across arms and across scales (common random numbers)."""
+    if random_accept is None:
+        model, params = "confusion", scaled_noise(miss_x, fa_x)
+    else:
+        model, params = "uniform", {"miss": 1 - random_accept, "false_alarm": random_accept}
+    items = D.sets[qset]
+    out = {}
+    for arm, cfg in curve_arms().items():
+        cfg = dict(cfg, schedule=tuple(cfg["schedule"]))
+        r = np.zeros((len(items), 6))
+        for seed in seeds:
+            noise = Noise(D, model, seed, params=params)
+            for qn, it in enumerate(items):
+                rk, J, Y = run_query(D, cfg, it, zlib.crc32(it["qid"].encode()), noise)
+                nd, rc = metrics(rk, it["gold"])
+                g = np.isin(J, it["gold"])
+                r[qn] += (nd, rc, g.sum(), (g & (Y == 1)).sum(), (~g).sum(), (~g & (Y == 1)).sum())
+        out[arm] = r / len(seeds)
+    return out
+
+
+def luar_alone(D, qset):
+    P, qf = D.space(CASCADE)
+    r = []
+    for it in D.sets[qset]:
+        s = P @ qf(it)
+        s[it["ban"]] = -np.inf
+        top = np.argpartition(-s, 100)[:100]
+        r.append(metrics(top[np.argsort(-s[top], kind="stable")], it["gold"]))
+    return np.array(r)
+
+
+def _curve_job(args):
+    qset, seeds, miss_x, fa_x, ra = args
+    return args, curve_point(_CURVE_D, qset, seeds, miss_x, fa_x, ra)
+
+
+def cmd_curve(a):
+    """nDCG@10 of cascade, frozen loop and robust Rocchio as the simulated verifier gets better or worse.
+
+    Descriptive only: no configuration is chosen from it. Scored on the eval split (never used for selection;
+    20 seeds) and on the 900-query selection set (3 seeds; robust Rocchio was chosen there at scale 1, so its
+    numbers near scale 1 favour it). Also a miss x false-alarm grid on the eval split, so a real verifier can be
+    placed by its measured error rates on the cascade's candidates."""
+    global _CURVE_D
+    import multiprocessing as mp
+    _CURVE_D = D = Data()
+    OUT.mkdir(parents=True, exist_ok=True)
+    jobs = [("eval", tuple(range(20)), x, x, None) for x in CURVE_SCALES]
+    jobs += [("tunex", tuple(range(3)), x, x, None) for x in CURVE_SCALES]
+    jobs += [("eval", tuple(range(20)), 0.0, 0.0, RANDOM_ACCEPT), ("tunex", tuple(range(3)), 0.0, 0.0, RANDOM_ACCEPT)]
+    jobs += [("eval", tuple(range(10)), mx, fx, None) for mx in CURVE_GRID for fx in CURVE_GRID if mx != fx]
+    t0 = time.time()
+    res = {}
+    with mp.get_context("fork").Pool(a.procs) as pool:
+        for k, (args, r) in enumerate(pool.imap_unordered(_curve_job, jobs), 1):
+            res[args] = r
+            print(f"   {k}/{len(jobs)} {args[0]} miss x{args[2]} fa x{args[3]} random {args[4]}  {time.time() - t0:.0f}s", flush=True)
+    rows = []
+    for (qset, seeds, mx, fx, ra), r in res.items():
+        row = {"qset": qset, "seeds": len(seeds), "miss_x": mx, "fa_x": fx, "random_accept": ra}
+        for arm, v in r.items():
+            row[arm] = {"ndcg": float(v[:, 0].mean()), "r100": float(v[:, 1].mean()),
+                        "miss": float(1 - v[:, 3].sum() / max(1e-9, v[:, 2].sum())),
+                        "fa": float(v[:, 5].sum() / max(1e-9, v[:, 4].sum())),
+                        "accepted": float((v[:, 3] + v[:, 5]).mean()),
+                        "precision": float(v[:, 3].sum() / max(1e-9, (v[:, 3] + v[:, 5]).sum())),
+                        "per_query_ndcg": v[:, 0].round(5).tolist()}
+        for x, y in (("robust", "cascade"), ("loop", "cascade"), ("robust", "loop")):
+            d, lo, hi = boot(r[x][:, 0], r[y][:, 0])
+            row[f"{x}-{y}"] = {"d": d, "lo": lo, "hi": hi}
+        rows.append(row)
+    rows.sort(key=lambda w: (w["qset"], w["random_accept"] is not None, w["miss_x"] != w["fa_x"], w["miss_x"], w["fa_x"]))
+    luar = {q: luar_alone(D, q)[:, 0].mean() for q in ("eval", "tunex")}
+    write_json({"luar_alone_ndcg": luar, "noise_file": str(NOISE_FILE.relative_to(ROOT)), "rows": rows},
+               OUT / "verifier_curve.json")
+    for qset in ("eval", "tunex"):
+        print(f"\n== {qset}: LUAR alone {luar[qset]:.3f}")
+        for w in rows:
+            if w["qset"] != qset:
+                continue
+            tag = f"random {w['random_accept']}" if w["random_accept"] is not None else f"miss x{w['miss_x']:<4} fa x{w['fa_x']:<4}"
+            c = w["cascade"]
+            print(f"   {tag:22s} cascade {c['ndcg']:.3f} loop {w['loop']['ndcg']:.3f} robust {w['robust']['ndcg']:.3f}"
+                  f" | robust-cascade {w['robust-cascade']['d']:+.3f} [{w['robust-cascade']['lo']:+.3f},{w['robust-cascade']['hi']:+.3f}]"
+                  f" robust-loop {w['robust-loop']['d']:+.3f} [{w['robust-loop']['lo']:+.3f},{w['robust-loop']['hi']:+.3f}]"
+                  f" | cascade cands: miss {c['miss']:.1%} fa {c['fa']:.1%}")
+    print(f"   {time.time() - t0:.0f}s")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["fit-noise", "check", "sweep", "grid", "final-eval", "budget"])
+    ap.add_argument("cmd", choices=["fit-noise", "check", "sweep", "grid", "final-eval", "budget", "curve"])
+    ap.add_argument("--procs", type=int, default=8, help="curve: worker processes")
     ap.add_argument("--base", default="{}", help="grid: JSON overrides of the frozen config")
     ap.add_argument("--spec", default="{}", help="grid: JSON key -> list of values")
     ap.add_argument("--tag", default="grid")
@@ -507,4 +626,4 @@ if __name__ == "__main__":
                                                        "hard-neg", "prf", "hub"])
     a = ap.parse_args()
     {"fit-noise": cmd_fit, "check": cmd_check, "sweep": cmd_sweep, "grid": cmd_grid, "final-eval": cmd_final_eval,
-     "budget": cmd_budget}[a.cmd](a)
+     "budget": cmd_budget, "curve": cmd_curve}[a.cmd](a)

@@ -10,3 +10,4 @@ einops==0.8.2                  # imported by LUAR-MUD's model code
 bm25s==0.3.15                  # BM25 baseline
 PyStemmer==3.1.0
 anthropic==2.3.0               # listwise run 1 (writing_big.py) and `--backend anthropic`; the GPU machine's version
+matplotlib==3.11.2

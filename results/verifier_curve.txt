@@ -1,0 +1,93 @@
+   1/44 eval miss x4.0 fa x4.0 random None  165s
+   2/44 eval miss x0.0 fa x0.0 random None  167s
+   3/44 eval miss x3.0 fa x3.0 random None  168s
+   4/44 eval miss x0.5 fa x0.5 random None  169s
+   5/44 eval miss x2.0 fa x2.0 random None  170s
+   6/44 eval miss x0.75 fa x0.75 random None  170s
+   7/44 eval miss x1.0 fa x1.0 random None  171s
+   8/44 eval miss x1.5 fa x1.5 random None  171s
+   9/44 eval miss x6.0 fa x6.0 random None  171s
+   10/44 eval miss x0.25 fa x0.25 random None  171s
+   11/44 eval miss x8.0 fa x8.0 random None  327s
+   12/44 tunex miss x0.0 fa x0.0 random None  384s
+   13/44 tunex miss x0.25 fa x0.25 random None  386s
+   14/44 tunex miss x0.5 fa x0.5 random None  387s
+   15/44 tunex miss x1.0 fa x1.0 random None  388s
+   16/44 tunex miss x0.75 fa x0.75 random None  388s
+   17/44 tunex miss x1.5 fa x1.5 random None  389s
+   18/44 tunex miss x2.0 fa x2.0 random None  389s
+   19/44 tunex miss x3.0 fa x3.0 random None  389s
+   20/44 tunex miss x4.0 fa x4.0 random None  390s
+   21/44 eval miss x0.0 fa x2.0 random None  468s
+   22/44 eval miss x0.0 fa x1.0 random None  469s
+   23/44 eval miss x0.0 fa x8.0 random None  469s
+   24/44 eval miss x0.0 fa x4.0 random None  470s
+   25/44 eval miss x1.0 fa x0.0 random None  470s
+   26/44 eval miss x1.0 fa x2.0 random None  470s
+   27/44 eval miss x0.0 fa x0.0 random 0.04  544s
+   28/44 tunex miss x6.0 fa x6.0 random None  544s
+   29/44 eval miss x1.0 fa x4.0 random None  552s
+   30/44 eval miss x1.0 fa x8.0 random None  552s
+   31/44 eval miss x2.0 fa x0.0 random None  553s
+   32/44 eval miss x2.0 fa x1.0 random None  553s
+   33/44 eval miss x2.0 fa x4.0 random None  553s
+   34/44 eval miss x2.0 fa x8.0 random None  554s
+   35/44 tunex miss x8.0 fa x8.0 random None  597s
+   36/44 tunex miss x0.0 fa x0.0 random 0.04  599s
+   37/44 eval miss x4.0 fa x1.0 random None  621s
+   38/44 eval miss x4.0 fa x0.0 random None  621s
+   39/44 eval miss x4.0 fa x2.0 random None  626s
+   40/44 eval miss x4.0 fa x8.0 random None  626s
+   41/44 eval miss x8.0 fa x1.0 random None  626s
+   42/44 eval miss x8.0 fa x0.0 random None  627s
+   43/44 eval miss x8.0 fa x2.0 random None  627s
+   44/44 eval miss x8.0 fa x4.0 random None  627s
+
+== eval: LUAR alone 0.257
+   miss x0.0  fa x0.0     cascade 0.465 loop 0.618 robust 0.640 | robust-cascade +0.175 [+0.135,+0.215] robust-loop +0.022 [-0.004,+0.048] | cascade cands: miss 0.0% fa 0.0%
+   miss x0.25 fa x0.25    cascade 0.450 loop 0.584 robust 0.610 | robust-cascade +0.160 [+0.123,+0.197] robust-loop +0.026 [+0.002,+0.049] | cascade cands: miss 2.7% fa 1.0%
+   miss x0.5  fa x0.5     cascade 0.435 loop 0.553 robust 0.581 | robust-cascade +0.147 [+0.114,+0.180] robust-loop +0.029 [+0.006,+0.051] | cascade cands: miss 5.6% fa 1.9%
+   miss x0.75 fa x0.75    cascade 0.421 loop 0.525 robust 0.557 | robust-cascade +0.137 [+0.106,+0.169] robust-loop +0.033 [+0.011,+0.054] | cascade cands: miss 8.2% fa 2.9%
+   miss x1.0  fa x1.0     cascade 0.408 loop 0.500 robust 0.534 | robust-cascade +0.126 [+0.097,+0.157] robust-loop +0.034 [+0.013,+0.055] | cascade cands: miss 10.6% fa 3.8%
+   miss x1.5  fa x1.5     cascade 0.380 loop 0.446 robust 0.487 | robust-cascade +0.107 [+0.080,+0.135] robust-loop +0.041 [+0.022,+0.061] | cascade cands: miss 16.0% fa 5.8%
+   miss x2.0  fa x2.0     cascade 0.354 loop 0.398 robust 0.442 | robust-cascade +0.087 [+0.064,+0.112] robust-loop +0.044 [+0.025,+0.063] | cascade cands: miss 21.5% fa 7.6%
+   miss x3.0  fa x3.0     cascade 0.304 loop 0.313 robust 0.355 | robust-cascade +0.051 [+0.033,+0.071] robust-loop +0.041 [+0.026,+0.056] | cascade cands: miss 32.6% fa 11.3%
+   miss x4.0  fa x4.0     cascade 0.257 loop 0.246 robust 0.280 | robust-cascade +0.024 [+0.010,+0.038] robust-loop +0.034 [+0.022,+0.046] | cascade cands: miss 42.8% fa 14.9%
+   miss x6.0  fa x6.0     cascade 0.167 loop 0.136 robust 0.156 | robust-cascade -0.011 [-0.020,-0.002] robust-loop +0.020 [+0.012,+0.028] | cascade cands: miss 63.1% fa 22.1%
+   miss x8.0  fa x8.0     cascade 0.075 loop 0.052 robust 0.057 | robust-cascade -0.018 [-0.023,-0.013] robust-loop +0.006 [+0.002,+0.009] | cascade cands: miss 83.9% fa 28.7%
+   miss x0.0  fa x1.0     cascade 0.442 loop 0.547 robust 0.589 | robust-cascade +0.147 [+0.114,+0.182] robust-loop +0.042 [+0.018,+0.066] | cascade cands: miss 0.0% fa 3.7%
+   miss x0.0  fa x2.0     cascade 0.422 loop 0.488 robust 0.547 | robust-cascade +0.125 [+0.095,+0.156] robust-loop +0.059 [+0.034,+0.085] | cascade cands: miss 0.0% fa 7.5%
+   miss x0.0  fa x4.0     cascade 0.389 loop 0.423 robust 0.483 | robust-cascade +0.094 [+0.067,+0.122] robust-loop +0.061 [+0.038,+0.084] | cascade cands: miss 0.0% fa 14.8%
+   miss x0.0  fa x8.0     cascade 0.343 loop 0.350 robust 0.403 | robust-cascade +0.059 [+0.037,+0.084] robust-loop +0.053 [+0.037,+0.070] | cascade cands: miss 0.0% fa 28.6%
+   miss x1.0  fa x0.0     cascade 0.432 loop 0.571 robust 0.587 | robust-cascade +0.155 [+0.118,+0.191] robust-loop +0.016 [-0.008,+0.041] | cascade cands: miss 10.6% fa 0.0%
+   miss x1.0  fa x2.0     cascade 0.391 loop 0.444 robust 0.495 | robust-cascade +0.104 [+0.077,+0.132] robust-loop +0.051 [+0.028,+0.074] | cascade cands: miss 10.6% fa 7.5%
+   miss x1.0  fa x4.0     cascade 0.360 loop 0.381 robust 0.433 | robust-cascade +0.073 [+0.050,+0.098] robust-loop +0.052 [+0.033,+0.073] | cascade cands: miss 10.6% fa 14.8%
+   miss x1.0  fa x8.0     cascade 0.317 loop 0.310 robust 0.357 | robust-cascade +0.040 [+0.020,+0.061] robust-loop +0.046 [+0.032,+0.062] | cascade cands: miss 10.6% fa 28.6%
+   miss x2.0  fa x0.0     cascade 0.396 loop 0.518 robust 0.525 | robust-cascade +0.130 [+0.098,+0.161] robust-loop +0.007 [-0.015,+0.029] | cascade cands: miss 21.7% fa 0.0%
+   miss x2.0  fa x1.0     cascade 0.374 loop 0.454 robust 0.477 | robust-cascade +0.104 [+0.076,+0.132] robust-loop +0.024 [+0.004,+0.043] | cascade cands: miss 21.7% fa 3.7%
+   miss x2.0  fa x4.0     cascade 0.328 loop 0.337 robust 0.384 | robust-cascade +0.056 [+0.036,+0.078] robust-loop +0.047 [+0.031,+0.064] | cascade cands: miss 21.7% fa 14.8%
+   miss x2.0  fa x8.0     cascade 0.288 loop 0.273 robust 0.311 | robust-cascade +0.023 [+0.005,+0.042] robust-loop +0.038 [+0.026,+0.052] | cascade cands: miss 21.7% fa 28.6%
+   miss x4.0  fa x0.0     cascade 0.316 loop 0.402 robust 0.405 | robust-cascade +0.089 [+0.064,+0.113] robust-loop +0.003 [-0.016,+0.021] | cascade cands: miss 43.3% fa 0.0%
+   miss x4.0  fa x1.0     cascade 0.296 loop 0.342 robust 0.360 | robust-cascade +0.064 [+0.042,+0.086] robust-loop +0.019 [+0.004,+0.033] | cascade cands: miss 43.3% fa 3.7%
+   miss x4.0  fa x2.0     cascade 0.281 loop 0.291 robust 0.325 | robust-cascade +0.044 [+0.026,+0.062] robust-loop +0.034 [+0.020,+0.048] | cascade cands: miss 43.3% fa 7.5%
+   miss x4.0  fa x8.0     cascade 0.225 loop 0.193 robust 0.223 | robust-cascade -0.002 [-0.015,+0.011] robust-loop +0.030 [+0.019,+0.041] | cascade cands: miss 43.3% fa 28.6%
+   miss x8.0  fa x0.0     cascade 0.122 loop 0.145 robust 0.139 | robust-cascade +0.017 [+0.004,+0.030] robust-loop -0.006 [-0.017,+0.005] | cascade cands: miss 83.6% fa 0.0%
+   miss x8.0  fa x1.0     cascade 0.111 loop 0.108 robust 0.111 | robust-cascade +0.000 [-0.009,+0.010] robust-loop +0.003 [-0.004,+0.010] | cascade cands: miss 83.6% fa 3.7%
+   miss x8.0  fa x2.0     cascade 0.102 loop 0.087 robust 0.096 | robust-cascade -0.007 [-0.014,+0.001] robust-loop +0.009 [+0.003,+0.015] | cascade cands: miss 83.6% fa 7.5%
+   miss x8.0  fa x4.0     cascade 0.091 loop 0.070 robust 0.079 | robust-cascade -0.012 [-0.018,-0.005] robust-loop +0.010 [+0.005,+0.015] | cascade cands: miss 83.6% fa 14.8%
+   random 0.04            cascade 0.034 loop 0.031 robust 0.039 | robust-cascade +0.005 [-0.002,+0.011] robust-loop +0.007 [+0.004,+0.011] | cascade cands: miss 96.3% fa 4.0%
+
+== tunex: LUAR alone 0.263
+   miss x0.0  fa x0.0     cascade 0.473 loop 0.600 robust 0.626 | robust-cascade +0.153 [+0.140,+0.166] robust-loop +0.026 [+0.017,+0.036] | cascade cands: miss 0.0% fa 0.0%
+   miss x0.25 fa x0.25    cascade 0.458 loop 0.569 robust 0.601 | robust-cascade +0.143 [+0.131,+0.155] robust-loop +0.032 [+0.024,+0.041] | cascade cands: miss 2.5% fa 1.0%
+   miss x0.5  fa x0.5     cascade 0.444 loop 0.542 robust 0.576 | robust-cascade +0.132 [+0.121,+0.144] robust-loop +0.034 [+0.026,+0.043] | cascade cands: miss 5.0% fa 2.0%
+   miss x0.75 fa x0.75    cascade 0.431 loop 0.517 robust 0.554 | robust-cascade +0.123 [+0.112,+0.134] robust-loop +0.036 [+0.029,+0.044] | cascade cands: miss 7.3% fa 2.9%
+   miss x1.0  fa x1.0     cascade 0.417 loop 0.494 robust 0.531 | robust-cascade +0.114 [+0.104,+0.124] robust-loop +0.036 [+0.029,+0.045] | cascade cands: miss 9.9% fa 3.9%
+   miss x1.5  fa x1.5     cascade 0.391 loop 0.450 robust 0.490 | robust-cascade +0.100 [+0.090,+0.110] robust-loop +0.040 [+0.033,+0.048] | cascade cands: miss 14.9% fa 5.7%
+   miss x2.0  fa x2.0     cascade 0.365 loop 0.407 robust 0.444 | robust-cascade +0.080 [+0.071,+0.089] robust-loop +0.037 [+0.030,+0.044] | cascade cands: miss 20.5% fa 7.6%
+   miss x3.0  fa x3.0     cascade 0.313 loop 0.332 robust 0.363 | robust-cascade +0.049 [+0.042,+0.057] robust-loop +0.031 [+0.025,+0.037] | cascade cands: miss 31.4% fa 11.3%
+   miss x4.0  fa x4.0     cascade 0.265 loop 0.266 robust 0.292 | robust-cascade +0.027 [+0.021,+0.034] robust-loop +0.026 [+0.021,+0.032] | cascade cands: miss 41.9% fa 14.9%
+   miss x6.0  fa x6.0     cascade 0.170 loop 0.149 robust 0.166 | robust-cascade -0.004 [-0.008,+0.001] robust-loop +0.017 [+0.013,+0.021] | cascade cands: miss 63.2% fa 22.1%
+   miss x8.0  fa x8.0     cascade 0.075 loop 0.053 robust 0.061 | robust-cascade -0.014 [-0.017,-0.011] robust-loop +0.008 [+0.005,+0.010] | cascade cands: miss 84.2% fa 28.9%
+   random 0.04            cascade 0.039 loop 0.037 robust 0.041 | robust-cascade +0.002 [-0.001,+0.005] robust-loop +0.005 [+0.002,+0.007] | cascade cands: miss 95.9% fa 4.0%
+   629s
