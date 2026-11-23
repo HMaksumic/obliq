@@ -350,6 +350,138 @@ def report(a):
     print(f"   cost: ${spent:.2f} for {len(read_jsonl(runs_dir() / CACHE))} calls")
 
 
+# ---------------------------------------------------------------- free references: all English, and e5 (no API)
+
+E5, E5_REV = "intfloat/multilingual-e5-large", "3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3"
+
+
+def e5_embed(texts, bs=64):
+    """multilingual-e5-large exactly as AuthBench's evaluator runs it (eval/runner.py defaults, eval_all_models.sh):
+    no query or document prefix, masked mean pooling, L2-normalized, max_length 512 with right truncation, fp32."""
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+    from embed import DEV
+    tok = AutoTokenizer.from_pretrained(E5, revision=E5_REV)
+    model = AutoModel.from_pretrained(E5, revision=E5_REV).to(DEV).eval()
+    order = np.argsort([len(t) for t in texts])
+    out = np.zeros((len(texts), model.config.hidden_size), np.float32)
+    with torch.inference_mode():
+        for i in range(0, len(texts), bs):
+            idx = order[i:i + bs]
+            x = tok([texts[j] for j in idx], max_length=512, truncation=True, padding=True, return_tensors="pt").to(DEV)
+            h = model(**x).last_hidden_state
+            m = x["attention_mask"].unsqueeze(-1).to(h.dtype)
+            v = (h * m).sum(1) / m.sum(1).clamp_min(1e-9)
+            out[idx] = torch.nn.functional.normalize(v, dim=-1).float().cpu().numpy()
+    return out
+
+
+def english_queries():
+    """Every English test query with a positive in the pool, as AuthBench's evaluator keeps them."""
+    rd = lambda f: [json.loads(l) for l in open(RAW / f) if l.strip()]  # noqa: E731
+    Q, C, G = rd("queries.jsonl"), rd("candidates.jsonl"), rd("ground_truth.jsonl")
+    pos = {c["candidate_id"]: i for i, c in enumerate(C)}
+    gt = {g["query_id"]: g for g in G}
+    qs = [q for q in Q if q["lang"] == "en" and q["query_id"] in gt and any(p in pos for p in gt[q["query_id"]]["positive_ids"])]
+    gold = [{pos[p] for p in gt[q["query_id"]]["positive_ids"] if p in pos} for q in qs]
+    return qs, gold, [gt[q["query_id"]]["author_id"] for q in qs], C
+
+
+def english_embed(a):
+    import embed
+    qs, gold, auth, C = english_queries()
+    r = runs_dir()
+    texts = [q["content"] for q in qs]
+    np.save(r / "luar_allen_query_emb.npy", embed.luar(texts).astype(np.float32))
+    print(f"LUAR: {len(qs)} English queries embedded", flush=True)
+    if not (r / "e5_doc_emb.npy").exists():
+        np.save(r / "e5_doc_emb.npy", e5_embed([c["content"] for c in C]))
+        print(f"e5: {len(C)} candidates embedded", flush=True)
+    np.save(r / "e5_allen_query_emb.npy", e5_embed(texts))
+    print(f"e5: {len(qs)} English queries embedded", flush=True)
+
+
+def english(a):
+    """LUAR and e5 alone on all English test queries (full pool), plus e5 on our 200; author-clustered CIs."""
+    qs, gold, auth, C = english_queries()
+    r = runs_dir()
+    authors = sorted(set(auth))
+    aidx = np.array([authors.index(x) for x in auth])
+    rng = np.random.default_rng(0)
+    sample = set(read_json(data_dir() / "meta.json")["queries"])
+    groups = {
+        "all English": np.ones(len(qs), bool),
+        "our 200": np.array([q["query_id"] in sample for q in qs]),
+        "eligible subset (medium/long, not social_media)": np.array(
+            [11 <= int(q["token_length"]) <= 500 and primary(q["genre"]) != "social_media" for q in qs]),
+        "social_media": np.array([primary(q["genre"]) == "social_media" for q in qs]),
+    }
+    for b, lo, hi in (("short", 1, 10), ("medium", 11, 100), ("long", 101, 500), ("extra_long", 501, 10 ** 9)):
+        groups[f"length {b}"] = np.array([lo <= int(q["token_length"]) <= hi for q in qs])
+    keys = ("success@5", "recall@5", "ndcg@5", "mrr", "ndcg@10", "recall@100")
+    print(f"== AuthBench test, English queries with a positive in the pool: {len(qs)} ({len(authors)} authors); "
+          f"pool {len(C)} candidates (all languages); author-clustered 95% CIs")
+    for model in ("luar", "e5"):
+        D = np.load(r / f"{model}_doc_emb.npy")
+        Qv = np.load(r / f"{model}_allen_query_emb.npy")
+        rows = []
+        for i in range(len(qs)):
+            o = np.argsort(-(D @ Qv[i]), kind="stable")
+            m = query_metrics(o, gold[i])
+            m["recall@5"] = len(set(o[:5]) & gold[i]) / len(gold[i])
+            rows.append(m)
+        print(f"\n   {model}")
+        for g, mask in groups.items():
+            if not mask.any():
+                continue
+            sel = np.flatnonzero(mask)
+            sub_a = aidx[sel]
+            ua = np.unique(sub_a)
+            remap = np.searchsorted(ua, sub_a)
+            cells = []
+            for k in keys:
+                cells.append(cl_mean([rows[j][k] for j in sel], remap, len(ua), rng))
+            print(f"   {g:48s} n={len(sel):5d}  " + "  ".join(f"{k} {c[0]:.3f} [{c[1]:.3f}, {c[2]:.3f}]" for k, c in zip(keys, cells)))
+
+
+def vs_e5(a):
+    """Paired comparison on our 200 queries: each arm against multilingual-e5-large alone (author-clustered CIs)."""
+    import qac_live as L
+    corpus, queries, ids, items, X, Qe, style, meta, text, qtext = setup()
+    qs, gold, auth, C = english_queries()
+    row = {q["query_id"]: i for i, q in enumerate(qs)}
+    D, Qv = np.load(runs_dir() / "e5_doc_emb.npy"), np.load(runs_dir() / "e5_allen_query_emb.npy")
+    pos = {d: i for i, d in enumerate(ids)}
+    assert [c["candidate_id"] for c in C] == ids
+    cache = {(r["qid"], d): y for r in read_jsonl(runs_dir() / CACHE) for d, y in zip(r["docs"], r["verdicts"])}
+
+    class Cached:
+        def judge(self, qid, query, docs, text_):
+            return [cache[(qid, d)] for d in docs]
+
+    ar = arms()
+    L.warm(ar, X, Qe, style)
+    res = {"e5": {}, "LUAR": {}, "cascade": {}, "robust": {}}
+    for it in items:
+        assert gold[row[it["qid"]]] == it["gold"]
+        res["e5"][it["qid"]] = query_metrics(np.argsort(-(D @ Qv[row[it["qid"]]]), kind="stable"), it["gold"])
+        res["LUAR"][it["qid"]] = query_metrics(luar_order(it, X, Qe), it["gold"])
+        for name, (m, hp) in ar.items():
+            r_ = make_run(m, hp, it, X, Qe, style)
+            orc = L.Oracle({k: it[k] for k in ("qid", "qi", "ban")}, ids, Cached(), qtext[it["qi"]], text, L.BUDGET)
+            for t in range(len(r_.schedule if m == "robust" else L.DEFAULT_SCHEDULE)):
+                docs = r_.pick(t)
+                r_.observe(docs, orc(docs))
+            res[name][it["qid"]] = query_metrics(full_order(r_, it), it["gold"])
+    aidx, na = author_index(items, meta)
+    rng = np.random.default_rng(0)
+    keys = ("success@5", "ndcg@5", "mrr", "ndcg@10", "recall@100")
+    print(f"== Our {len(items)} queries, paired against multilingual-e5-large alone (author-clustered 95% CIs)")
+    for x in ("LUAR", "cascade", "robust"):
+        cells = [cl_mean([res[x][it["qid"]][k] - res["e5"][it["qid"]][k] for it in items], aidx, na, rng) for k in keys]
+        print(f"   {x:8s} - e5  " + "  ".join(f"{k} {c[0]:+.3f} [{c[1]:+.3f}, {c[2]:+.3f}]" for k, c in zip(keys, cells)))
+
+
 def checks(a):
     """Integrity checks from the plan, and the headline without the query that overlaps our tuning data."""
     import qac_live as L
@@ -408,12 +540,13 @@ def checks(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["build", "overlap", "luar", "estimate", "run", "report", "checks"])
+    ap.add_argument("cmd", choices=["build", "overlap", "luar", "estimate", "run", "report", "checks", "english-embed", "english", "vs-e5"])
     ap.add_argument("--final", action="store_true")
     ap.add_argument("--backend", default="prime")
     ap.add_argument("--max-usd", type=float, default=0.0)
     ap.add_argument("--workers", type=int, default=8)
     a = ap.parse_args()
-    if a.cmd != "build" and TASK != NAME:
+    if a.cmd not in ("build",) and TASK != NAME:
         sys.exit(f"OBLIQ_TASK={NAME} python authbench.py {a.cmd}")
-    {"build": build, "overlap": overlap, "luar": luar, "estimate": estimate, "run": run, "report": report, "checks": checks}[a.cmd](a)
+    {"build": build, "overlap": overlap, "luar": luar, "estimate": estimate, "run": run, "report": report, "checks": checks,
+     "english-embed": english_embed, "english": english, "vs-e5": vs_e5}[a.cmd](a)

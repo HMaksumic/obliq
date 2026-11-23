@@ -81,4 +81,35 @@ Author-clustered 95% CIs (200 queries, 200 authors). Logs: `results/authbench_ru
 - **Verification helps clearly over LUAR alone,** and robust Rocchio helps most: S@5 0.200 to 0.325. **Robust Rocchio's edge over the cascade is not significant on the paper's metrics** (S@5 +0.030 [-0.010, +0.070]), though it is on R@100 (+0.065 [+0.010, +0.120]), since the loop finds positives outside LUAR's top 50.
 - **The verifier is the bottleneck on these short texts.** Sonnet's false alarms are 10.1% on the cascade's candidates and 20.2% on robust Rocchio's, against 3-7% on Writing-Style. With one positive per query its precision is 6.0% and 4.0%. It accepts 5.4 (cascade) and 10.4 (robust) documents per query, and a wrongly accepted document is ranked first on 77-80% of queries. The frozen prompt and the "verified yes first" ranking were designed for long snippets with about nine positives each; neither was changed here.
 - **Misses are 14.7-15.3% of the gold judged.**
-- **Comparison with the paper is indicative only.** Robust Rocchio's S@5 of 0.325 on these 200 queries is above the best English S@5 the paper reports (0.270, llama3-8b, Table 9). But the paper's figure covers all English test queries, short texts and social media included, and was not computed on our subset, so the two are not directly comparable. A like-for-like comparison would mean running the paper's baselines on these 200 queries.
+- **Comparison with the paper:** now like-for-like; see the next section.
+
+## Free references (no API): LUAR on all English, and the paper's best embedder on our 200
+
+AuthBench's best retrieval model, multilingual-e5-large, was run exactly as its evaluator runs it: no prefixes, masked mean pooling, L2 normalization, max length 512, fp32, revision `3d7cfbd`. Pool and metrics as above. Code: `authbench.py english-embed`, `english`, `vs-e5`. Output: `results/authbench_english.txt`.
+
+**The replication check passes:** e5 scores **S@5 0.231 on all 4,862 English test queries, the paper's figure exactly** (Table 9, en). The pool, metrics and embedding protocol are therefore reproduced.
+
+| S@5 [95% CI] | LUAR alone | e5 alone |
+|---|---|---|
+| All English (4,862) | 0.218 [0.206, 0.229] | 0.231 [0.219, 0.243] |
+| Eligible subset: medium/long, not social media (2,929) | 0.220 [0.205, 0.235] | 0.226 [0.211, 0.241] |
+| Our 200 | 0.200 [0.145, 0.255] | 0.255 [0.195, 0.315] |
+| Social media (1,587) | 0.226 [0.205, 0.246] | 0.257 [0.236, 0.279] |
+| Short, 1-10 tokens (555) | 0.097 [0.074, 0.123] | 0.124 [0.097, 0.153] |
+| Medium, 11-100 tokens (3,325) | 0.178 [0.165, 0.191] | 0.205 [0.192, 0.219] |
+| Long, 101-500 tokens (891) | 0.434 [0.402, 0.467] | 0.391 [0.358, 0.422] |
+| Extra long, >500 tokens (91) | 0.286 [0.198, 0.385] | 0.253 [0.165, 0.341] |
+
+- **LUAR alone on all English (S@5 0.218)** would sit just below e5 (0.231) and above the lexical baselines (0.126-0.149) in the paper's English table, below its best model (0.270).
+- **LUAR is not inflated on social media** (0.226, close to its overall score). The Reddit concern behind excluding it does not show up as an advantage here.
+- **Our 200 are slightly easier for e5** than the eligible subset as a whole (0.255 vs 0.226), which is within sampling error.
+
+**Paired on our 200 queries, against e5 alone** (author-clustered 95% CIs):
+
+| | S@5 | nDCG@5 | MRR | nDCG@10 | R@100 |
+|---|---|---|---|---|---|
+| LUAR - e5 | -0.055 [-0.125, +0.015] | -0.039 [-0.095, +0.018] | -0.026 [-0.082, +0.028] | -0.025 [-0.083, +0.030] | +0.065 [-0.015, +0.140] |
+| Cascade - e5 | +0.040 [-0.025, +0.110] | +0.052 [-0.003, +0.107] | +0.055 [+0.005, +0.108] | +0.055 [+0.001, +0.109] | +0.035 [-0.040, +0.110] |
+| **Robust - e5** | **+0.070 [+0.005, +0.140]** | **+0.071 [+0.017, +0.126]** | **+0.077 [+0.027, +0.129]** | **+0.083 [+0.030, +0.138]** | **+0.100 [+0.025, +0.175]** |
+
+**Robust Rocchio beats the paper's best retrieval model on every metric on the same 200 queries,** although the S@5 margin only just clears zero. That is a comparison with e5 alone, an embedder, while robust Rocchio spends about $0.04 per query on Sonnet. The paper's best English model (llama3-8b, 0.270 over all English) was not run on our subset.

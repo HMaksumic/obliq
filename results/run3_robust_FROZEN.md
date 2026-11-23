@@ -43,3 +43,24 @@ config: {"robust": {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub
 - **Backend change.** On cascade candidates Sonnet missed 6.2% of gold through OpenRouter (first 144) and 12.4% through Prime (other 368), with equal false alarms. Within each part all arms share one backend, and robust - loop is similar in both (+0.050 and +0.046); the absolute scores mix the two.
 - **Not excluded:** pretraining exposure of LUAR-MUD or Sonnet to the benchmark's texts, which would affect every system's absolute score (including OBLIQ-IR, distilled from LUAR) but not the paired comparisons; and context effects from sharing one verdict per (query, doc) across arms, whose batches differ.
 - **Authorship vs filler separation:** audited in `results/artifact_audit.md` (evaluation only, no API calls). Robust - loop is +0.050 [+0.032, +0.070] with filler removed, so robust's gain is authorship and the CSLS estimate above was too pessimistic. The loop's gain over the cascade is partly separation: a cascade given perfect filler removal scores 0.532-0.575.
+
+## Provenance: what was known when robust Rocchio was chosen (added 2026-11-22, after the run)
+
+- **Known beforehand:** only run 2's aggregate results on its first 144 queries. Those were cascade 0.408, loop 0.607 and the verifier error rates, all in `docs/verifier_feedback.md` as committed in `58e902a` before this work began. The same aggregates were re-printed by `qac_live.py final --report-only` and by the replay tests while refactoring.
+- **Not examined before run 3:** no per-query real results, real verdicts or real gold. The other real-data reads before run 3 were LUAR's aggregate first stage (0.207 / 0.376) and Style-Embedding vectors for the corpus, which carry no labels.
+- **Every robust-Rocchio choice was made in `src/rocchio_lab.py`, which refuses to import on a non-synthetic task:**
+  - the noise model, fitted to the pilot's synthetic tune verdicts;
+  - the 900-query synthetic selection set;
+  - the eight tweak families, written into the lab before its first sweep;
+  - the grids and the plateau choice;
+  - A vs B, both scored once on the synthetic eval split.
+- **Re-running the deciding configurations reproduces the saved selection numbers exactly** (900 synthetic queries, confusion noise, 3 seeds): A 0.5285, B 0.5308, frozen loop 0.4943.
+- **Timeline** (file creation times, 2026-11-22):
+  - 16:50-17:43: noise fit, sweep and grids;
+  - 17:43: held-out synthetic eval;
+  - 17:54: `feedback.CANDIDATE_B` fixed;
+  - 17:58: `results/rocchio_lab.md`;
+  - 20:47:01: this plan;
+  - 20:47:16: first real verdict.
+- **Overfitting check:** robust - loop is +0.046 [+0.028, +0.066] on the 368 queries run 2 never scored and +0.050 [+0.020, +0.085] on the 144 it did (author-clustered). Fitting to the 144 would show a larger gain there.
+- **Limits of this evidence:** nothing was committed or hashed before the run, so the timestamps are not tamper-proof; and run 1 (listwise) had scored all 512 queries in an earlier session (aggregate 0.360 only). Future frozen runs should commit the config and record its hash in the plan before the first API call.
