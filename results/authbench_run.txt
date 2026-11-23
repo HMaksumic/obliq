@@ -1,0 +1,45 @@
+== AuthBench run: 200 queries, arms {"cascade": ["cascade", {"alpha": null}], "robust": ["robust", {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}]}; backend prime; 0 done; cap $12.00, $0.00 spent
+   8/200 queries, $0.33
+   16/200 queries, $0.66
+   24/200 queries, $1.01
+   32/200 queries, $1.36
+   40/200 queries, $1.75
+   48/200 queries, $2.06
+   56/200 queries, $2.41
+   64/200 queries, $2.77
+   72/200 queries, $3.13
+   80/200 queries, $3.40
+   88/200 queries, $3.72
+   96/200 queries, $4.05
+   104/200 queries, $4.47
+   112/200 queries, $4.77
+   120/200 queries, $5.12
+   128/200 queries, $5.40
+   136/200 queries, $5.70
+   144/200 queries, $5.96
+   152/200 queries, $6.26
+   160/200 queries, $6.51
+   168/200 queries, $6.88
+   176/200 queries, $7.11
+   184/200 queries, $7.48
+   192/200 queries, $7.84
+   200/200 queries, $8.19
+
+== AuthBench, 200 queries (200 authors); author-clustered 95% CIs
+                             ndcg@10              recall@100               success@5                  ndcg@5                     mrr
+   LUAR        0.178 [0.134, 0.226]   0.475 [0.405, 0.545]   0.200 [0.145, 0.260]   0.158 [0.113, 0.206]   0.160 [0.118, 0.206]
+   cascade     0.257 [0.203, 0.315]   0.445 [0.375, 0.515]   0.295 [0.235, 0.360]   0.249 [0.193, 0.307]   0.241 [0.189, 0.297]
+   robust      0.286 [0.231, 0.342]   0.510 [0.440, 0.580]   0.325 [0.260, 0.390]   0.268 [0.213, 0.326]   0.264 [0.211, 0.318]
+   cascade-L  +0.079 [+0.044, +0.116]  -0.030 [-0.070, +0.005]  +0.095 [+0.050, +0.145]  +0.090 [+0.052, +0.130]  +0.081 [+0.047, +0.118]
+   robust-LU  +0.108 [+0.067, +0.149]  +0.035 [-0.025, +0.095]  +0.125 [+0.070, +0.185]  +0.110 [+0.067, +0.153]  +0.104 [+0.065, +0.144]
+   robust-ca  +0.029 [-0.003, +0.061]  +0.065 [+0.010, +0.120]  +0.030 [-0.010, +0.070]  +0.019 [-0.012, +0.050]  +0.022 [-0.008, +0.051]
+
+   by source (nDCG@10 / S@5):
+   amazon_multi     n= 28 LUAR 0.148 / 0.179 | cascade 0.178 / 0.214 | robust 0.177 / 0.214
+   arxiv            n= 15 LUAR 0.306 / 0.400 | cascade 0.709 / 0.733 | robust 0.744 / 0.867
+   babel_briefings  n= 80 LUAR 0.153 / 0.175 | cascade 0.207 / 0.250 | robust 0.251 / 0.287
+   blog_authorship  n= 73 LUAR 0.172 / 0.178 | cascade 0.236 / 0.274 | robust 0.254 / 0.274
+   stackexchange    n=  4 LUAR 0.500 / 0.500 | cascade 0.500 / 0.500 | robust 0.608 / 0.750
+   verifier on the cascade's judgments: misses 14.7% of gold, false alarms 10.1%, precision 6.0%
+   verifier on the robust's judgments: misses 15.3% of gold, false alarms 20.2%, precision 4.0%
+   cost: $8.19 for 1284 calls

@@ -29,7 +29,6 @@ from common import (REAL, ROOT, SYNTH, TASK, gold_items, load, load_embeddings, 
                     runs_dir, write_json)
 from verifier import BACKENDS, EFFORT, MODEL, PROMPT, Verifier, norm  # noqa: F401 (PROMPT: the frozen prompt)
 
-assert TASK in (SYNTH, REAL), f"{TASK}: Writing-Style only"
 RUNS = runs_dir()
 FROZEN = ROOT / "results" / "qac_live_writing_FROZEN.md"
 ROUNDS = 2  # budget 50 = 2 x S.B
@@ -478,6 +477,8 @@ if __name__ == "__main__":
                     help="API for the verifier; record a switch in the FROZEN file before a real run")
     ap.add_argument("--report-only", action="store_true", help="final: rescore the checkpoints without calling the API")
     a = ap.parse_args()
+    if TASK not in (SYNTH, REAL):
+        raise SystemExit(f"{TASK}: qac_live.py commands are Writing-Style only (authbench.py reuses its arms)")
     if a.cmd not in ("final", "robust") and TASK != SYNTH:
         raise SystemExit(f"{a.cmd} runs on the synthetic set only (OBLIQ_TASK={SYNTH})")
     {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust}[a.cmd](a)
