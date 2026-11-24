@@ -8,3 +8,6 @@ runs/
 __pycache__/
 writing_big/
 .DS_Store
+judge/pairs_tune.jsonl
+judge/pairs_eval.jsonl
+!judge/runs/

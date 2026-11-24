@@ -1,0 +1,22 @@
+{
+ "cmd": "train",
+ "model": "Qwen/Qwen3-8B",
+ "split": "eval",
+ "limit": 0,
+ "ckpt": null,
+ "tag": null,
+ "inflight": 64,
+ "name": "tw8b_full_lr1e-4",
+ "max_pairs": 0,
+ "epochs": 1,
+ "batch": 32,
+ "rank": 32,
+ "lr": 0.0001,
+ "decay": true,
+ "seed": 0,
+ "n_pairs": 8717,
+ "n_pos": 759,
+ "n_neg": 7958,
+ "w_pos": 5.742424242424242,
+ "w_neg": 0.5476878612716763
+}
