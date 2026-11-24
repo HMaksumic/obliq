@@ -1,0 +1,22 @@
+{
+ "cmd": "train",
+ "model": "Qwen/Qwen3-8B",
+ "split": "eval",
+ "limit": 0,
+ "ckpt": null,
+ "tag": null,
+ "inflight": 64,
+ "name": "tw8b_pilot2k_lr1e-4",
+ "max_pairs": 2000,
+ "epochs": 1,
+ "batch": 32,
+ "rank": 32,
+ "lr": 0.0001,
+ "decay": true,
+ "seed": 0,
+ "n_pairs": 2000,
+ "n_pos": 193,
+ "n_neg": 1807,
+ "w_pos": 5.181347150259067,
+ "w_neg": 0.5534034311012729
+}
