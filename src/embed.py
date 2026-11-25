@@ -64,7 +64,22 @@ def style(texts):
     return m.encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
 
 
-ENCODERS = {"luar": luar, "style": style}
+def qwen3(texts):
+    """Qwen3-Embedding-0.6B, a general-purpose (topical) embedder, for the embedding ablation. Symmetric: docs and
+    queries are encoded the same way, with no instruction prompt, since the feedback loop adds doc vectors to the
+    query vector. Truncated at 512 tokens like LUAR. (baselines.py's 0.044 used the query prompt and no cap.)"""
+    from sentence_transformers import SentenceTransformer
+    m = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B", device=DEV,
+                            model_kwargs={"torch_dtype": torch.float16 if DEV == "cuda" else torch.float32})
+    m.max_seq_length = 512
+    order = np.argsort([len(t) for t in texts])  # length-sorted batches: less padding
+    E = m.encode([texts[i] for i in order], batch_size=16, normalize_embeddings=True, show_progress_bar=False)
+    out = np.empty_like(E)
+    out[order] = E
+    return out
+
+
+ENCODERS = {"luar": luar, "style": style, "qwen3": qwen3}
 
 
 def main(a):
