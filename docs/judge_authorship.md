@@ -21,7 +21,7 @@ On 200 AuthBench test queries, scored once after every setting was chosen on dev
 
 - **The gap is real.** Untrained Qwen3-8B adds almost nothing over LUAR alone.
 - **Fine-tuning closes most of it.** The training data was 23,192 anonymous same-author pairs from AuthBench's train split, with no arxiv text, no LLM labels and no test authors; the run cost $8.32 on Tinker. Afterwards the judge cannot be distinguished from Sonnet, whether it answers yes/no as Sonnet does or ranks by its confidence.
-- **Memorization is not settled here.** Sonnet is nearly perfect on research papers (0 misses, 0.5% false alarms), consistent with Hamza's finding that Claude recognizes OBLIQ authors. But the fine-tuned judge, which never saw a research paper in training, is equally strong on them (AUC 0.988). On AuthBench, research papers are easy for any trained judge, so this data cannot separate memorization from ease.
+- **Memorization is not settled here.** Sonnet is nearly perfect on research papers (0 misses, 0.5% false alarms), consistent with Hamza's finding that Claude recognizes OBLIQ authors. But the fine-tuned judge, which saw no research papers in our fine-tuning, is equally strong on them (AUC 0.988). Research papers may simply be easy, so this data cannot separate memorization from ease. Qwen3-8B's own pre-training probably included arxiv too, so it may have memorized some papers as well; we have not tested that.
 
 ## Background
 
@@ -153,9 +153,9 @@ On research papers Sonnet's verdicts are close to perfect:
 | Sonnet | 0.0% | 0.5% | 73.3% |
 | Sonnet on anonymous text, for comparison | 15.6% | 11.6% | 4.8% |
 
-That fits the memorization hypothesis, but the fine-tuned judge argues against reading it that way. It saw no research papers in training, yet scores AUC 0.988 on them, and its cascade score is not significantly different from Sonnet's (0.695 vs 0.709, yes/no). The untrained model's AUC also rises from 0.82 on anonymous text to 0.92 on papers.
+That fits the memorization hypothesis, but the fine-tuned judge argues against reading it that way. It saw no research papers in our fine-tuning, yet scores AUC 0.988 on them, and its cascade score is not significantly different from Sonnet's (0.695 vs 0.709, yes/no). The untrained model's AUC also rises from 0.82 on anonymous text to 0.92 on papers.
 
-The likely reason is that one author's papers share topic, terminology and formatting, which any trained judge can match. On AuthBench's 15 arxiv queries, memorization cannot be told apart from ease.
+One likely reason is that one author's papers share topic, terminology and formatting, which any trained judge can match. Another is that Qwen3-8B was itself pre-trained on web text that probably includes arxiv, so it may recognize some papers too. A quick check would be Hamza's test applied to Qwen: ask it to name the author from the query text. On AuthBench's 15 arxiv queries, memorization cannot be told apart from ease.
 
 A cleaner test is OBLIQ Writing itself: 512 research-paper queries whose authors Claude can sometimes name. Compare Sonnet with this judge there, and with Sonnet given the passages with distinctive terms masked.
 
