@@ -125,7 +125,7 @@ def pairs(args):
     OUT.mkdir(exist_ok=True)
     C = jl(REAL / "corpus.jsonl")
     ids = [d["_id"] for d in C]
-    text = {d["_id"]: " ".join(d["text"].split())[:2500] for d in C}  # as qwen_rerank.run()
+    text = {d["_id"]: " ".join(d["text"].split())[:2500] for d in C}  # as archive/src/qwen_rerank.py run()
     queries = jl(SYN / "queries.jsonl")
     qtext = {q["_id"]: q["text"] for q in queries}
     impl, full = qrels(SYN / "qrels_impl.tsv"), qrels(SYN / "qrels.tsv")

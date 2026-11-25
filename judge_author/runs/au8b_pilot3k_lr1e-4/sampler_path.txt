@@ -1,0 +1,1 @@
+tinker://c7952058-fdfb-58db-80de-78024238dd27:train:0/sampler_weights/au8b_pilot3k_lr1e-4

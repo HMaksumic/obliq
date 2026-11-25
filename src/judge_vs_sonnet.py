@@ -2,7 +2,7 @@
 
 The pairs are extractability.py's Twitter set: 50 synthetic queries x (1 implicit positive + 1 hard
 negative = the top dense-ranked tweet that is not a positive). Sonnet's 0-3 grades on the full texts
-are read from extractability/grades_twitter_synth2.jsonl; nothing is sent to Sonnet here.
+are read from archive/extractability/grades_twitter_synth2.jsonl; nothing is sent to Sonnet here.
 Fine-tuned judges were trained on the "tune" half of the queries, so results are also reported on
 the "eval" half alone, where no judge has seen the query.
 
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main(a):
     import tinker
-    G = [json.loads(l) for l in open(ROOT / "extractability" / "grades_twitter_synth2.jsonl")]
+    G = [json.loads(l) for l in open(ROOT / "archive" / "extractability" / "grades_twitter_synth2.jsonl")]
     G = [g for g in G if g["cond"] == "full"]
     sonnet = [json.loads(g["reply"])["grade"] for g in G]
     qtext = {q["_id"]: q["text"] for q in map(json.loads, open(ROOT / "data" / "twitter_synth2" / "queries.jsonl"))}

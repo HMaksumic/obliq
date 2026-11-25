@@ -1,6 +1,6 @@
 """Sonnet as a pointwise judge on the same held-out pairs the Qwen judges were scored on (OpenRouter).
 
-Same system prompt and question as the Qwen judge (qwen_rerank.render_parts, "implicit" variant), plus
+Same system prompt and question as the Qwen judge (judge_prompts.twitter), plus
 a request for JSON {"answer": "Yes"|"No", "confidence": 0-100}. Anthropic models return no token
 logprobs, so p(yes) = confidence/100 for a Yes and 1 - confidence/100 for a No. No extended thinking,
 to keep the call comparable with a single-token judge and cheap. The real cost of every call is logged
@@ -18,7 +18,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import judge_tinker as jt
-from qwen_rerank import render_parts
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = "anthropic/claude-sonnet-5.5"
@@ -53,8 +52,8 @@ def main(a):
     def one(r):
         if stop.is_set():
             return None
-        system, head, tmpl = render_parts(r["query"], "implicit")
-        out = call(system, head + tmpl.format(text=r["doc"], extra="") + ASK, key)
+        system, user = jt.RENDER(r["query"], r["doc"])
+        out = call(system, user + ASK, key)
         text = out["choices"][0]["message"]["content"] or ""
         cost = float(out.get("usage", {}).get("cost", 0) or 0)
         m = list(re.finditer(r'"answer"\s*:\s*"(yes|no)".*?"confidence"\s*:\s*(\d+)', text, re.I | re.S))

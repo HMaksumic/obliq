@@ -1,17 +1,21 @@
-"""Fine-tune and score a small yes/no oblique-relevance judge on Tinker (LoRA).
+"""Fine-tune and score a small yes/no relevance judge on Tinker (LoRA), for one of two tasks.
 
-The prompt is the "implicit" Twitter judge prompt of qwen_rerank.py, unchanged, so base-model scores
-here are comparable with the team's local Qwen3-8B screen. The judge's score is
-p(yes) = sigmoid(logsumexp(logp Yes, yes) - logsumexp(logp No, no)) at the first answer token,
-the same readout as qwen_rerank.Judge. Training puts cross-entropy on that one token only.
+--task twitter (default)  implicit stance; pairs from judge_data.py in judge/
+--task author             same author; pairs from judge_author_data.py in judge_author/
+
+Prompts are in judge_prompts.py. The Twitter prompt is the team's local Qwen3-8B screen prompt; the
+authorship prompt is Sonnet's feedback-loop verifier prompt made pointwise. The judge's score is
+p(yes) = sigmoid(logsumexp(logp Yes, yes) - logsumexp(logp No, no)) at the first answer token, the same
+readout as the team's Qwen judge. Training puts cross-entropy on that one token only.
 
     python judge_tinker.py check                                   # key works? which models?
     python judge_tinker.py score --model Qwen/Qwen3-8B --split eval --limit 400 --tag base8b_pilot
     python judge_tinker.py train --model Qwen/Qwen3-8B --name tw8b_r32 --max-pairs 2000
     python judge_tinker.py score --model Qwen/Qwen3-8B --ckpt tw8b_r32 --split eval --tag tw8b_r32
+    python judge_tinker.py --task author score --split dev --tag base8b_dev
 
-Inputs come from judge_data.py (judge/pairs_{tune,eval}.jsonl, synthetic queries only).
-Every run writes its config, loss curve and checkpoint path under judge/runs/<name>/.
+Scoring reads <dir>/pairs_<split>.jsonl. Every training run writes its config, loss curve and checkpoint
+path under <dir>/runs/<name>/.
 """
 import argparse
 import json
@@ -25,14 +29,21 @@ from pathlib import Path
 
 import numpy as np
 
-os.environ.setdefault("OBLIQ_TASK", "twitter_synth2")  # render_parts picks the Twitter prompt from this
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from qwen_rerank import render_parts  # noqa: E402
+from judge_prompts import PROMPTS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-J = ROOT / "judge"
-RUNS = J / "runs"
-VARIANT = "implicit"
+DIRS = {"twitter": ROOT / "judge", "author": ROOT / "judge_author"}
+TASK, J, RUNS, RENDER = None, None, None, None
+
+
+def set_task(name):
+    global TASK, J, RUNS, RENDER
+    TASK, J, RENDER = name, DIRS[name], PROMPTS[name]
+    RUNS = J / "runs"
+
+
+set_task("twitter")
 
 
 def jl(p):
@@ -47,7 +58,7 @@ def service():
 
 
 class Prompter:
-    """Chat-formatted prompt tokens for a (query, tweet) pair, and the Yes/No token ids."""
+    """Chat-formatted prompt tokens for a (query, document) pair, and the Yes/No token ids."""
 
     def __init__(self, tok):
         self.tok = tok
@@ -55,8 +66,8 @@ class Prompter:
         self.no = [tok.encode(w, add_special_tokens=False)[0] for w in ("No", "no")]
 
     def __call__(self, query, doc):
-        system, head, tmpl = render_parts(query, VARIANT)
-        msgs = [{"role": "system", "content": system}, {"role": "user", "content": head + tmpl.format(text=doc, extra="")}]
+        system, user = RENDER(query, doc)
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         s = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         return self.tok.encode(s, add_special_tokens=False)
 
@@ -75,7 +86,8 @@ def datum(prompt, target, weight):
 def p_yes(topk, P):
     lp = dict(topk)
     lse = lambda ids: np.logaddexp.reduce([lp.get(i, -1e4) for i in ids])
-    return float(1 / (1 + math.exp(-(lse(P.yes) - lse(P.no)))))
+    x = float(np.clip(lse(P.yes) - lse(P.no), -50, 50))  # Yes or No may be absent from the top 20
+    return 1 / (1 + math.exp(-x))
 
 
 # ------------------------------------------------------------------------------------------- check
@@ -156,13 +168,14 @@ def report(tag, rows, p, **meta):
 def train(a):
     import tinker
     from tinker_cookbook.hyperparam_utils import get_lr
-    rows = jl(J / "pairs_tune.jsonl")
+    rows = jl(J / f"pairs_{a.train_split}.jsonl")
     if a.max_pairs and a.max_pairs < len(rows):
         rows = random.Random(a.seed).sample(rows, a.max_pairs)
     npos = sum(r["label"] for r in rows)
     nneg = len(rows) - npos
-    # Class weights: positives and negatives contribute equally to the loss.
-    wpos, wneg = len(rows) / (2 * npos), len(rows) / (2 * nneg)
+    # Class weights: positives and negatives contribute equally to the loss, then negatives are scaled by
+    # --neg-boost (> 1 makes a wrong "yes" cost more than a wrong "no": trains for precision).
+    wpos, wneg = len(rows) / (2 * npos), a.neg_boost * len(rows) / (2 * nneg)
     lr = a.lr or get_lr(a.model)
     out = RUNS / a.name
     out.mkdir(parents=True, exist_ok=True)
@@ -209,9 +222,12 @@ def train(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--task", default="twitter", choices=sorted(DIRS))
     ap.add_argument("cmd", choices=["check", "score", "train"])
     ap.add_argument("--model", default="Qwen/Qwen3-8B")
-    ap.add_argument("--split", default="eval", choices=["tune", "eval"])
+    ap.add_argument("--split", default="eval", help="score: reads <dir>/pairs_<split>.jsonl")
+    ap.add_argument("--train-split", default="tune", help="train: reads <dir>/pairs_<train-split>.jsonl")
+    ap.add_argument("--neg-boost", type=float, default=1.0, help="train: extra weight on negatives (precision)")
     ap.add_argument("--limit", type=int, default=0, help="score: stratified subsample size (0 = all)")
     ap.add_argument("--ckpt", help="score: run name under judge/runs/ to load instead of the base model")
     ap.add_argument("--tag")
@@ -225,6 +241,7 @@ if __name__ == "__main__":
     ap.add_argument("--decay", action="store_true", default=True)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
+    set_task(a.task)
     if a.cmd == "train" and not a.name:
         ap.error("train needs --name")
     {"check": check, "score": score, "train": train}[a.cmd](a)

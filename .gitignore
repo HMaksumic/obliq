@@ -11,3 +11,7 @@ writing_big/
 judge/pairs_tune.jsonl
 judge/pairs_eval.jsonl
 !judge/runs/
+judge_author/pairs_train.jsonl
+judge_author/pairs_dev.jsonl
+judge_author/pairs_test.jsonl
+!judge_author/runs/
