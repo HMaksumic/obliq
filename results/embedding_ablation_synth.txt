@@ -1,0 +1,59 @@
+== writing_synth2: 900 queries from 900 authors; author-clustered 95% CIs; sim/hybrid averaged over 5 verifier seeds
+
+== verifier: perfect
+   nDCG@10 full | R@100 | gold found in 50
+   luar   first     0.263 [0.246, 0.281] | 0.432 [0.411, 0.452] | -
+   luar   cascade   0.473 [0.453, 0.494] | 0.470 [0.450, 0.491] | 0.364 [0.345, 0.384]
+   luar   loop      0.600 [0.578, 0.623] | 0.607 [0.585, 0.629] | 0.493 [0.469, 0.516]
+   luar   robust    0.619 [0.596, 0.642] | 0.615 [0.593, 0.637] | 0.533 [0.510, 0.556]
+   luar   robust+S  0.626 [0.603, 0.648] | 0.621 [0.599, 0.643] | 0.541 [0.518, 0.564]
+   qwen3  first     0.031 [0.024, 0.038] | 0.091 [0.081, 0.102] | -
+   qwen3  cascade   0.110 [0.097, 0.123] | 0.110 [0.099, 0.122] | 0.066 [0.057, 0.076]
+   qwen3  loop      0.144 [0.129, 0.159] | 0.154 [0.139, 0.170] | 0.089 [0.077, 0.102]
+   qwen3  robust    0.147 [0.132, 0.163] | 0.154 [0.139, 0.170] | 0.097 [0.084, 0.110]
+   gains within each space (nDCG@10)
+   luar   cascade - first: +0.210 [+0.199, +0.220]
+   luar   loop - cascade: +0.127 [+0.115, +0.140]
+   luar   robust - loop: +0.019 [+0.009, +0.029]
+   luar   loop - first: +0.337 [+0.321, +0.353]
+   luar   robust - first: +0.356 [+0.339, +0.373]
+   qwen3  cascade - first: +0.079 [+0.071, +0.088]
+   qwen3  loop - cascade: +0.034 [+0.026, +0.043]
+   qwen3  robust - loop: +0.004 [-0.004, +0.010]
+   qwen3  loop - first: +0.113 [+0.101, +0.126]
+   qwen3  robust - first: +0.117 [+0.105, +0.129]
+   LUAR - Qwen3, same arm (nDCG@10)
+   first     +0.233 [+0.216, +0.250]
+   cascade   +0.363 [+0.343, +0.384]
+   loop      +0.457 [+0.432, +0.480]
+   robust    +0.472 [+0.449, +0.496]
+   loop's gain over its own first stage kept by Qwen3: cascade 0.079 of 0.210, loop 0.113 of 0.337, robust 0.117 of 0.356
+
+== verifier: sim
+   nDCG@10 full | R@100 | gold found in 50
+   luar   first     0.263 [0.246, 0.281] | 0.432 [0.411, 0.452] | -
+   luar   cascade   0.417 [0.398, 0.436] | 0.433 [0.414, 0.451] | 0.364 [0.345, 0.384]
+   luar   loop      0.493 [0.472, 0.515] | 0.503 [0.482, 0.524] | 0.462 [0.440, 0.485]
+   luar   robust    0.525 [0.504, 0.546] | 0.528 [0.508, 0.548] | 0.506 [0.483, 0.529]
+   luar   robust+S  0.531 [0.509, 0.552] | 0.535 [0.515, 0.555] | 0.512 [0.489, 0.534]
+   qwen3  first     0.031 [0.024, 0.037] | 0.091 [0.081, 0.102] | -
+   qwen3  cascade   0.086 [0.075, 0.096] | 0.102 [0.092, 0.113] | 0.066 [0.057, 0.076]
+   qwen3  loop      0.103 [0.091, 0.116] | 0.123 [0.110, 0.137] | 0.081 [0.070, 0.093]
+   qwen3  robust    0.111 [0.098, 0.124] | 0.132 [0.119, 0.146] | 0.090 [0.078, 0.102]
+   gains within each space (nDCG@10)
+   luar   cascade - first: +0.153 [+0.144, +0.163]
+   luar   loop - cascade: +0.077 [+0.067, +0.086]
+   luar   robust - loop: +0.032 [+0.024, +0.039]
+   luar   loop - first: +0.230 [+0.216, +0.244]
+   luar   robust - first: +0.262 [+0.247, +0.276]
+   qwen3  cascade - first: +0.055 [+0.049, +0.062]
+   qwen3  loop - cascade: +0.017 [+0.012, +0.023]
+   qwen3  robust - loop: +0.008 [+0.004, +0.012]
+   qwen3  loop - first: +0.073 [+0.064, +0.081]
+   qwen3  robust - first: +0.080 [+0.072, +0.090]
+   LUAR - Qwen3, same arm (nDCG@10)
+   first     +0.233 [+0.215, +0.250]
+   cascade   +0.331 [+0.312, +0.350]
+   loop      +0.390 [+0.369, +0.411]
+   robust    +0.414 [+0.393, +0.435]
+   loop's gain over its own first stage kept by Qwen3: cascade 0.055 of 0.153, loop 0.073 of 0.230, robust 0.080 of 0.262
