@@ -476,7 +476,7 @@ def arms4():
     return {"cascade": CASCADE, "robust": ("robust", F.CANDIDATE_B)}
 
 
-def sim_verifier(gold, miss=0.12, fa=0.05):
+def sim_verifier(gold, miss=0.12, fa=0.05, seeds=None):
     """For the cost estimate (no API): cached live verdicts where they exist, else gold-based draws; each new call
     priced from its rebuilt prompt at run 3's measured Prime rate (authbench.estimate)."""
     import random
@@ -498,7 +498,8 @@ def sim_verifier(gold, miss=0.12, fa=0.05):
                 self.qc[qid] = self.qc.get(qid, 0.0) + cost
                 self.v.update({(qid, d): y for d, y in zip(new, ys)})
 
-    seeds = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE]
+    if seeds is None:
+        seeds = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE]
     return SimVerifier(Path("/dev/null/none"), float("inf"), "sim", seed_paths=[s for s in seeds if s.exists()])
 
 
@@ -606,9 +607,113 @@ def crud(a):
               f"${sum(done[it['qid']]['cost'] for it in fin) / len(fin):.4f}/query (cached verdicts free)")
 
 
+# ---------------------------------------------------------------- run 5: robust Rocchio per embedding (no cascade)
+
+PLAN5 = ROOT / "results" / "run5_embeddings_FROZEN.md"
+REPS5 = ("styledistance", "style", "qwen3")
+
+
+def run5_paths(rep):
+    return RUNS / f"qac_live_run5_{rep}.jsonl", RUNS / f"qac_live_run5_{rep}_queries.jsonl"
+
+
+def run5_seeds(rep):
+    """Every earlier live cache on the real queries (same model, prompt and text cut), plus the other run-5 reps'."""
+    s = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE, RUNS / RUN4_CACHE]
+    s += [run5_paths(r)[0] for r in REPS5 if r != rep]
+    return [p for p in s if p.exists()]
+
+
+def report5(items, res, rep, ids, X, Qe, cost):
+    fs = final_scores(items, res, {"robust": None})["robust"]
+    first = S.exp0(items, ids, X, Qe, [None])[None]
+    nd = np.array([fs[it["qid"]][0] for it in items])
+    s = np.random.default_rng(S.SEED).choice(nd, size=(10000, len(nd))).mean(1)
+    c = confusion(judgments(items, res, "robust"))
+    print(f"   [{rep}: {len(items)} queries, ${cost:.2f} new] embedding alone nDCG@10 {first[0]:.3f} | robust nDCG@10 "
+          f"{nd.mean():.3f} [{np.percentile(s, 2.5):.3f}, {np.percentile(s, 97.5):.3f}] (per-query bootstrap) | found "
+          f"{np.mean([fs[it['qid']][2] for it in items]):.3f} | R@100 {np.mean([fs[it['qid']][1] for it in items]):.3f} | "
+          f"verifier misses {c['miss']:.1%}, false alarms {c['false_alarm']:.1%}, precision {c['precision']:.1%}",
+          flush=True)
+
+
+def embed5(a):
+    """Run 5: robust Rocchio (feedback.CANDIDATE_B, unchanged, Style-Embedding fused at 0.05) with a different
+    first-stage embedding, all real queries in run 2's order. Robust arm only. Cached verdicts are reused."""
+    if TASK != REAL or not a.final:
+        raise SystemExit(f"the real queries are test-only: OBLIQ_TASK={REAL} python qac_live.py embed5 --rep R --final")
+    rep = a.rep
+    assert rep in REPS5, rep
+    arms = {"robust": ("robust", F.CANDIDATE_B)}
+    ids, X, Qe, order, text, qtext = data_real(rep=rep)
+    style = load_embeddings("style", REAL)
+    warm(arms, X, Qe, style)
+    if a.estimate:
+        gold = {it["qid"]: {ids[g] for g in it["gold"]} for it in order}
+        v = sim_verifier(gold, seeds=run5_seeds(rep))
+        for it in order:
+            process(it, arms, ids, X, Qe, v, qtext[it["qi"]], text, style)
+        print(f"== Run 5 cost estimate, {rep} (no API): {v.seeded} cached verdicts available; {v.calls} new calls, "
+              f"${v.cost:.2f} for {len(order)} queries (${v.cost / len(order):.4f}/query)")
+        return
+    if not PLAN5.exists() or "config: " not in PLAN5.read_text():
+        raise SystemExit(f"record the run-5 plan in {PLAN5.relative_to(ROOT)} before running")
+    plan = json.loads(re.search(r"^config: (.*)$", PLAN5.read_text(), re.M).group(1))
+    assert plan["robust"] == F.CANDIDATE_B and plan["backend"] == a.backend and rep in plan["caps_usd"]
+    assert a.max_usd <= plan["caps_usd"][rep], f"--max-usd above the approved cap for {rep}"
+    cache, qpath = run5_paths(rep)
+    verifier = Verifier(cache, a.max_usd, a.backend, seed_paths=run5_seeds(rep))
+    done = {r["qid"]: r for r in read_jsonl(qpath)} if qpath.exists() else {}
+    res = lambda: {q: r["arms"] for q, r in done.items()}  # noqa: E731
+    print(f"== Run 5, {rep}, real Writing-Style queries ({len(order)}): robust only; backend {a.backend}; "
+          f"{verifier.seeded} cached verdicts reused; {len(done)} queries already done; cap ${a.max_usd:.2f} new, "
+          f"${verifier.cost:.2f} spent so far", flush=True)
+    stop = "report only (--report-only)" if a.report_only else None
+    while not stop:
+        todo = [it for it in order if it["qid"] not in done]
+        if not todo:
+            break
+        recent = [done[it["qid"]]["cost"] for it in order if it["qid"] in done][-16:]
+        est = max(np.mean(recent) if recent else 0.0, 0.05)
+        k = min(a.workers, len(todo))
+        while k and verifier.cost + k * est * 1.3 > a.max_usd:
+            k -= 1
+        if not k:
+            stop = f"budget: ${verifier.cost:.2f} of the ${a.max_usd:.2f} cap spent; next query costs about ${est:.3f}"
+            break
+        failed = {}
+        with ThreadPoolExecutor(k) as ex:
+            fut = {ex.submit(process, it, arms, ids, X, Qe, verifier, qtext[it["qi"]], text, style): it for it in todo[:k]}
+            for f in as_completed(fut):
+                it = fut[f]
+                try:
+                    r = f.result()
+                except Exception as e:
+                    failed[it["qid"]] = repr(e)
+                    continue
+                rec = {"qid": it["qid"], "arms": r, "cost": verifier.qc.get(it["qid"], 0.0)}
+                with open(qpath, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                done[it["qid"]] = rec
+        if len(done) % 64 < k:
+            report5([it for it in order if it["qid"] in done], res(), rep, ids, X, Qe, verifier.cost)
+        if failed:
+            stop = f"{len(failed)} queries failed (cached verdicts are kept; rerun resumes): {dict(list(failed.items())[:2])}"
+    fin = [it for it in order if it["qid"] in done]
+    print(f"\n== Stopped: {stop}" if stop else "\n== All queries done")
+    if fin:
+        assert [it["qid"] for it in fin] == [it["qid"] for it in order[: len(fin)]], "completed set is not a prefix"
+        for it in fin:
+            asked = res()[it["qid"]]["robust"]["asked"]
+            assert len(asked) == len(set(asked)) == BUDGET and not set(asked) & {ids[b] for b in it["ban"]}
+        report5(fin, res(), rep, ids, X, Qe, verifier.cost)
+        print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls (cached verdicts free)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["pilot", "select", "run", "final", "robust", "crud"])
+    ap.add_argument("cmd", choices=["pilot", "select", "run", "final", "robust", "crud", "embed5"])
+    ap.add_argument("--rep", default="styledistance", help="embed5: first-stage embedding")
     ap.add_argument("--estimate", action="store_true", help="crud: cost estimate with simulated verdicts, no API")
     ap.add_argument("--final", action="store_true", help="required for the real (test-only) queries")
     ap.add_argument("--n", type=int, default=20, help="pilot: number of tune queries")
@@ -620,6 +725,6 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if TASK not in (SYNTH, REAL):
         raise SystemExit(f"{TASK}: qac_live.py commands are Writing-Style only (authbench.py reuses its arms)")
-    if a.cmd not in ("final", "robust", "crud") and TASK != SYNTH:
+    if a.cmd not in ("final", "robust", "crud", "embed5") and TASK != SYNTH:
         raise SystemExit(f"{a.cmd} runs on the synthetic set only (OBLIQ_TASK={SYNTH})")
-    {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust, "crud": crud}[a.cmd](a)
+    {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust, "crud": crud, "embed5": embed5}[a.cmd](a)
