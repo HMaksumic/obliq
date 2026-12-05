@@ -1,0 +1,19 @@
+== QUEST zero-shot screen: 300 test queries, pool of 30387 docs (gold + BM25 top 100 over the full corpus + 5000 random); Qwen3-Embedding-0.6B, docs = title + first 400 words, cap 512 tokens
+   pool scores are optimistic: hard negatives only a dense retriever would surface are missing
+
+== first stage
+   BM25 (full corpus)               n=300 nDCG@10 0.110  R@100 0.259  MRecall@100 0.050  AP@100 0.075
+   Qwen3-0.6B (pool)                n=300 nDCG@10 0.177  R@100 0.441  MRecall@100 0.103  AP@100 0.120
+
+== Rocchio's premise, queries with > 3 gold: score the remaining gold
+   query alone                      n=244 nDCG@10 0.159  R@100 0.454  MRecall@100 0.119  AP@100 0.114
+   centroid of 3 gold (centered)    n=244 nDCG@10 0.227  R@100 0.474  MRecall@100 0.123  AP@100 0.161
+
+== Qwen3-0.6B per template (first stage | reach)
+   _                              n=46  nDCG@10 0.222  MRecall@100 0.239  R@100 0.520 | reach R@100 0.590
+   _ or _                         n=43  nDCG@10 0.337  MRecall@100 0.047  R@100 0.566 | reach R@100 0.485
+   _ or _ or _                    n=40  nDCG@10 0.263  MRecall@100 0.075  R@100 0.486 | reach R@100 0.416
+   _ that are also _              n=46  nDCG@10 0.062  MRecall@100 0.130  R@100 0.365 | reach R@100 0.426
+   _ that are also _ but not _    n=44  nDCG@10 0.094  MRecall@100 0.000  R@100 0.283 | reach R@100 0.391
+   _ that are also both _ and _   n=36  nDCG@10 0.097  MRecall@100 0.222  R@100 0.419 | reach R@100 0.413
+   _ that are not _               n=45  nDCG@10 0.162  MRecall@100 0.022  R@100 0.447 | reach R@100 0.554

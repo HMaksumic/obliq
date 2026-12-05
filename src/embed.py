@@ -3,6 +3,10 @@
   luar   LUAR-MUD (Rivera-Soto et al., 2021), the frozen authorship encoder OBLIQ-IR distills from. The first
          stage of both frozen systems and the representation the feedback loop updates in.
   style  Style-Embedding (Wegmann et al., 2022), kept as a baseline.
+  luar_crud      LUAR-CRUD: the same architecture and remote code as LUAR-MUD, trained on a different Reddit
+                 split (attribute_encoding.py: more points along the authorship axis)
+  styledistance  StyleDistance (Patel et al., NAACL 2025), a content-independent style embedding trained on
+                 synthetic paraphrases that differ only in style
 
 Each snippet is one LUAR "episode" of length 1 (max_length 512); rows are L2-normalized. For each encoder
 this writes, to runs/<task>/:
@@ -27,6 +31,10 @@ LUAR = "rrivera1849/LUAR-MUD"
 # every committed result used; it reproduces runs/writing_synth2/luar_*_emb.npy bit for bit on MPS.
 LUAR_REV = "f1db50251805ed69b43cf4f72ea2f0e231f36a1c"
 STYLE = "AnnaWegmann/Style-Embedding"
+LUAR_CRUD, LUAR_CRUD_REV = "rrivera1849/LUAR-CRUD", "8b36ce7f289ee91900a7dff0eaccf5cdca745ab1"
+# its model.py differs from LUAR-MUD's only in lacking the backbone-revision option; it builds the backbone from
+# the config it ships with and downloads nothing else
+STYLEDIST, STYLEDIST_REV = "StyleDistance/styledistance", "b7df5f0b0480773c097ba3121d83ca32b71015ca"
 
 _MPS_TYPES = {"torch.mps.FloatTensor": torch.float32, "torch.mps.HalfTensor": torch.float16,
               "torch.mps.BFloat16Tensor": torch.bfloat16}
@@ -42,12 +50,12 @@ def _type(self, dtype=None, non_blocking=False, **kw):
 
 
 @torch.inference_mode()
-def luar(texts, bs=32):
+def luar(texts, bs=32, name=LUAR, rev=LUAR_REV):
     from transformers import AutoModel, AutoTokenizer
     if DEV == "mps":
         torch.Tensor.type = _type
-    tok = AutoTokenizer.from_pretrained(LUAR, revision=LUAR_REV, trust_remote_code=True)
-    model = AutoModel.from_pretrained(LUAR, revision=LUAR_REV, trust_remote_code=True).to(DEV).eval()
+    tok = AutoTokenizer.from_pretrained(name, revision=rev, trust_remote_code=True)
+    model = AutoModel.from_pretrained(name, revision=rev, trust_remote_code=True).to(DEV).eval()
     out = []
     for i in range(0, len(texts), bs):
         chunk = texts[i: i + bs]
@@ -79,7 +87,27 @@ def qwen3(texts):
     return out
 
 
-ENCODERS = {"luar": luar, "style": style, "qwen3": qwen3}
+def luar_crud(texts):
+    return luar(texts, name=LUAR_CRUD, rev=LUAR_CRUD_REV)
+
+
+def styledistance(texts):
+    """Same treatment as Style-Embedding: 512-token cap (RoBERTa's limit), normalized, symmetric."""
+    from sentence_transformers import SentenceTransformer
+    m = SentenceTransformer(STYLEDIST, revision=STYLEDIST_REV, device=DEV)
+    m.max_seq_length = min(512, m.max_seq_length or 512)
+    return m.encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
+
+
+def e5(texts):
+    """multilingual-e5-large, a semantic control, run exactly as on AuthBench (authbench.e5_embed: no prefixes,
+    masked mean pooling, 512-token cap, fp32, revision-pinned), where it retrieves authors about as well as LUAR."""
+    from authbench import e5_embed
+    return e5_embed(texts)
+
+
+ENCODERS = {"luar": luar, "style": style, "qwen3": qwen3, "luar_crud": luar_crud, "styledistance": styledistance,
+            "e5": e5}
 
 
 def main(a):

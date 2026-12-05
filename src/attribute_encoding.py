@@ -23,7 +23,8 @@ Verifiers (the same draws in every space, so differences between spaces are pair
 CIs resample gold groups (authors / strategy groups), 10,000 times. Evaluation only: nothing is tuned and
 no API is called.
 
-    python attribute_encoding.py            # both tasks -> results/attribute_encoding.{txt,json}
+    python attribute_encoding.py                  # real Math + Writing -> results/attribute_encoding.{txt,json}
+    python attribute_encoding.py writing_synth2   # synthetic selection set first -> ..._writing_synth2.{txt,json}
 """
 import json
 import pickle
@@ -31,6 +32,7 @@ import zlib
 
 import numpy as np
 from scipy.linalg import eigh
+from scipy.special import expit
 from scipy.stats import spearmanr
 
 import feedback as F
@@ -71,6 +73,9 @@ DOC_ORACLE_W = (0.1, 0.25)
 # math_embed.py variants, loaded from runs/math/ when present (-solution spaces are privileged probes)
 MATH_EXTRA = ("e5-problem", "qwen-instruct", "qwen-insight", "nv-problem", "nv-sketch", "qwen-solution",
               "obliq-solution")
+WRITING_EXTRA = ("styledistance", "luar_crud", "e5")
+SYNTH = "writing_synth2"  # the synthetic Writing selection set (rocchio_lab.py): run it before any real query
+NOISE = read_json(ROOT / "results" / "rocchio_lab_noise.json")  # fitted author-confusion model, synthetic only
 LOGO_BASES = ("qwen-problem", "obliq-sketch")  # leave-one-group-out LDA projection on top of these
 LDA = {"pca": 256, "r": 32, "shrink": 0.5, "lam": 0.5}  # fixed before running, not tuned
 REACH_K, REACH_DRAWS = 3, 5
@@ -100,11 +105,27 @@ def task_data(task):
     corpus, queries, excluded = load(task)
     ids, items = gold_items(corpus, queries, excluded, load_qrels(task=task))
     N = len(ids)
+    author = None
+    if task == SYNTH:
+        # rocchio_lab.Data's 900-query selection set: the tune half of the 200 queries plus one query per author
+        # without a query (first post = query, other 9 = gold). The eval half is never loaded here.
+        author = np.array([(int(d) - 1) // 10 for d in ids])  # synth_writing.py numbers each author's 10 posts
+        tune, _ = S.split(items)
+        qa = {int(author[it["ban"][0]]) for it in items}
+        extra = []
+        for a in sorted(set(range(author.max() + 1)) - qa):
+            docs = sorted(np.flatnonzero(author == a), key=lambda i: int(ids[i]))
+            extra.append({"qid": f"x{a:04d}", "rel": {ids[d]: 1 for d in docs[1:]}, "gold": set(docs[1:]),
+                          "ban": np.array([docs[0]]), "qi": len(queries) + len(extra)})
+        items = tune + extra
+        assert len(items) == 900, len(items)
     nf = set()
     for it in items:
         nf |= set(it["gold"]) | set(it["ban"].tolist())
     NF = np.zeros(N, bool)
     NF[list(nf)] = True
+    if task == SYNTH:
+        NF[:] = True  # no filler: every doc is some author's post
     parent = {}
 
     def find(x):
@@ -119,10 +140,16 @@ def task_data(task):
             parent[find(docs[0])] = find(d)
     for it in items:
         it["group"] = find(int(it["ban"][0]))
-    if task == "writing":
-        spaces = {"qwen3": load_embeddings("qwen3", "writing"), "style": load_embeddings("style", "writing"),
-                  "luar": load_embeddings("luar", "writing")}
+    if task in ("writing", SYNTH):
+        spaces = {n: load_embeddings(n, task) for n in ("qwen3", "style", "luar")}
+        for n in WRITING_EXTRA:  # embed.py luar_crud styledistance
+            if (ROOT / "runs" / task / f"{n}_query_emb.npy").exists():
+                spaces[n] = load_embeddings(n, task)
         verifiers = ("perfect", "wnoise")
+        if task == SYNTH:
+            rows = np.array([it["ban"][0] for it in items if it["qid"].startswith("x")])
+            spaces = {n: (X, np.vstack([Qe, X[rows]])) for n, (X, Qe) in spaces.items()}  # extra queries = doc rows
+            verifiers = ("perfect", "wnoise", "confusion")
     else:
         spaces = {k: load_sc(*v) for k, v in MATH_SPACES.items()}
         for lam in LAMBDAS:
@@ -152,8 +179,9 @@ def task_data(task):
             if (ROOT / "runs" / "math" / f"{n}_query_emb.npy").exists():
                 spaces[n] = load_embeddings(n, "math")
         verifiers = ("perfect", "wnoise", "msonnet")
+    nq = max(it["qi"] for it in items) + 1
     for X, Qe in spaces.values():
-        assert X.shape[0] == N and Qe.shape[0] == len(queries) and np.isfinite(X).all()
+        assert X.shape[0] == N and Qe.shape[0] >= nq and np.isfinite(X).all()
     groups = sorted({it["group"] for it in items})
     gidx = np.array([groups.index(it["group"]) for it in items])
     docgroup = np.full(N, -1)
@@ -161,7 +189,7 @@ def task_data(task):
         docgroup[d] = groups.index(find(int(d)))
     folds = {f"logo-{b}": b for b in LOGO_BASES} if task == "math" else {}
     return dict(task=task, ids=ids, items=items, N=N, NF=NF, spaces=spaces, verifiers=verifiers, gidx=gidx,
-                ngroups=len(groups), docgroup=docgroup, folds=folds)
+                ngroups=len(groups), docgroup=docgroup, folds=folds, author=author)
 
 
 _PCA = {}
@@ -257,9 +285,7 @@ def measure(D, items, X, Qe, per, name, arms=None):
             if arms and arm not in arms:
                 continue
             for it in items:
-                qn = zlib.crc32(it["qid"].encode())
-                ms = [run_arm(D, it, hp, X, Qe, model, np.random.default_rng([s, qn, 17]).random(D["N"]))
-                      for s in seeds]
+                ms = [run_arm(D, it, hp, X, Qe, model, draws(D, s, it, model)) for s in seeds]
                 for k in ms[0]:
                     per.setdefault((name, model, arm, k), []).append(np.mean([m[k] for m in ms]))
 
@@ -281,11 +307,28 @@ def first_stage(D, it, X, Qe):
     return metrics(D, it, o[: D["N"] - len(it["ban"])])
 
 
+def draws(D, seed, it, model):
+    """The verifier's random numbers for one query and seed: one per doc, plus one per author for confusion.
+    Keyed by (seed, query), so every space and arm sees the same draws."""
+    qn = zlib.crc32(it["qid"].encode())
+    r = np.random.default_rng([seed, qn, 17])
+    u = r.random(D["N"])
+    if model == "confusion":  # same generator and order as embedding_ablation.Verifier.draws
+        return u, r.random(D["author"].max() + 1)
+    return u
+
+
 def verdicts(D, it, docs, model, u):
     docs = np.asarray(docs)
     g = np.isin(docs, list(it["gold"]))
     if model == "perfect":
         return g.astype(int)
+    if model == "confusion":  # rocchio_lab's selection noise: whole authors get mistaken for the query's
+        u, ua = u
+        m = NOISE["confusion"]
+        conf = ua < expit(m["pi_logit"])
+        pa = np.where(conf[D["author"][docs]], m["pc"], m["p0"])
+        return np.where(g, u[docs] >= NOISE["miss"], u[docs] < pa).astype(int)
     r = RATES[model]
     pa = np.where(D["NF"][docs], r["nonfiller"], r["filler"])
     return np.where(g, u[docs] < r["gold"], u[docs] < pa).astype(int)
@@ -429,11 +472,17 @@ def run_task(task):
     return summ, lines
 
 
-def main():
+def main(tasks):
     out, lines = {}, []
-    for task in ("math", "writing"):
+    for task in tasks:
         s, l = run_task(task)
         out[task], lines = s, lines + l + [""]
+    if not {"math", "writing"} <= set(out):  # e.g. the synthetic set alone: no cross-task pooling
+        stem = "attribute_encoding_" + "_".join(tasks)
+        (ROOT / "results" / f"{stem}.txt").write_text("\n".join(lines) + "\n")
+        (ROOT / "results" / f"{stem}.json").write_text(json.dumps(out, indent=1, default=float))
+        print("\n".join(lines))
+        return
     lines.append("== pooled over tasks, real spaces (no oracle): Spearman of each space-level measure vs feedback gain")
     for model in ("perfect", "wnoise"):
         for arm in GAIN_ARMS:
@@ -455,4 +504,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or ["math", "writing"])

@@ -1,0 +1,25 @@
+== writing: 512 queries, 55 gold groups, 513 non-filler docs of 10389; 95% CIs resample groups; gw = group-weighted mean
+
+   space                cohesion               cohesion non-filler    reach (centroid of 3)  reach (q + 2 centroid) first stage           
+   qwen3                0.036 [0.026, 0.049]   0.110 [0.092, 0.130]   0.061 [0.041, 0.083]   0.062 [0.042, 0.086]   0.042 [0.028, 0.058]  
+   style                0.050 [0.039, 0.064]   0.095 [0.076, 0.118]   0.074 [0.056, 0.096]   0.080 [0.061, 0.104]   0.076 [0.058, 0.096]  
+   luar                 0.192 [0.163, 0.224]   0.256 [0.224, 0.291]   0.331 [0.288, 0.374]   0.355 [0.310, 0.401]   0.207 [0.177, 0.240]  
+   styledistance        0.085 [0.065, 0.110]   0.122 [0.100, 0.148]   0.119 [0.092, 0.152]   0.124 [0.097, 0.159]   0.110 [0.089, 0.133]  
+   luar_crud            0.159 [0.138, 0.184]   0.217 [0.192, 0.244]   0.278 [0.242, 0.315]   0.300 [0.261, 0.342]   0.184 [0.159, 0.211]  
+
+== verifier perfect: nDCG@10 | gains over the cascade, full [CI]: robust (pre-registered), robust without CSLS (post hoc), frozen loop | robust-nohub gain non-filler only | gold found: cascade / robust-nohub
+   qwen3                cas 0.145 rob 0.231 nohub 0.215 loop 0.192 | +0.085 [+0.069, +0.104] +0.069 [+0.051, +0.089] +0.047 [+0.028, +0.068] | +0.054 [+0.034, +0.073] | 0.08 / 0.12
+   style                cas 0.271 rob 0.385 nohub 0.363 loop 0.325 | +0.114 [+0.079, +0.150] +0.093 [+0.063, +0.123] +0.055 [+0.029, +0.081] | +0.070 [+0.045, +0.096] | 0.16 / 0.23
+   luar                 cas 0.442 rob 0.754 nohub 0.738 loop 0.709 | +0.312 [+0.277, +0.346] +0.296 [+0.264, +0.326] +0.267 [+0.235, +0.299] | +0.259 [+0.228, +0.287] | 0.30 / 0.60
+   styledistance        cas 0.368 rob 0.491 nohub 0.488 loop 0.447 | +0.123 [+0.087, +0.165] +0.120 [+0.092, +0.150] +0.079 [+0.054, +0.104] | +0.115 [+0.087, +0.145] | 0.23 / 0.33
+   luar_crud            cas 0.416 rob 0.710 nohub 0.687 loop 0.663 | +0.294 [+0.253, +0.335] +0.271 [+0.232, +0.309] +0.247 [+0.207, +0.287] | +0.249 [+0.213, +0.281] | 0.27 / 0.54
+   per-query OLS, gain ~ z(cohesion) + z(first stage) + space FE (real spaces): cohesion +0.045 [+0.025, +0.076], first stage -0.060 [-0.074, -0.046]
+
+== verifier wnoise: nDCG@10 | gains over the cascade, full [CI]: robust (pre-registered), robust without CSLS (post hoc), frozen loop | robust-nohub gain non-filler only | gold found: cascade / robust-nohub
+   qwen3                cas 0.112 rob 0.172 nohub 0.156 loop 0.143 | +0.060 [+0.047, +0.073] +0.044 [+0.032, +0.057] +0.031 [+0.017, +0.046] | +0.032 [+0.019, +0.046] | 0.08 / 0.11
+   style                cas 0.207 rob 0.286 nohub 0.274 loop 0.240 | +0.080 [+0.055, +0.105] +0.067 [+0.046, +0.088] +0.033 [+0.019, +0.048] | +0.047 [+0.031, +0.062] | 0.16 / 0.22
+   luar                 cas 0.371 rob 0.623 nohub 0.603 loop 0.573 | +0.252 [+0.220, +0.283] +0.232 [+0.204, +0.262] +0.202 [+0.175, +0.230] | +0.191 [+0.163, +0.218] | 0.30 / 0.55
+   styledistance        cas 0.289 rob 0.386 nohub 0.370 loop 0.339 | +0.097 [+0.069, +0.129] +0.081 [+0.059, +0.104] +0.050 [+0.034, +0.068] | +0.073 [+0.052, +0.096] | 0.23 / 0.31
+   luar_crud            cas 0.346 rob 0.575 nohub 0.558 loop 0.523 | +0.229 [+0.190, +0.268] +0.212 [+0.177, +0.248] +0.177 [+0.144, +0.210] | +0.185 [+0.155, +0.216] | 0.27 / 0.49
+   per-query OLS, gain ~ z(cohesion) + z(first stage) + space FE (real spaces): cohesion +0.048 [+0.030, +0.076], first stage -0.047 [-0.057, -0.035]
+
