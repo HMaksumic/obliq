@@ -150,7 +150,7 @@ Prime spend: Gemma-4-31B $5.69 (cap $8), Haiku 4.5 $32.89 (cap $40). Tinker: ~60
   2. Untrained Qwen below LUAR alone in every arm: **confirmed** (0.033 / 0.071 / 0.049).
   3. Sonnet-trained Qwen beats Haiku and Gemma, and stays below Sonnet: **confirmed** (the Sonnet comparison is unpaired until the replay).
   4. Robust − cascade positive for every judge: **confirmed**, including untrained Qwen (+0.016). It is largest for the Sonnet-trained Qwen among the judges run here; Sonnet's run 3 gave +0.227.
-  5. Rerank: pending.
+  5. Rerank: the planned one (over the Sonnet loop) is pending. Addendum A's rerank (over my Qwen's loop) is reported below.
   6. Larger gaps on real queries than on synthetic: **confirmed**. Robust Sonnet − Sonnet-trained Qwen is about 0.24 here, against 0.074 on synthetic. Memorization is one possible reason (see the plan); this run cannot separate it from other differences between real and synthetic text.
 - **Unexpected:** the Sonnet-trained Qwen's yes-threshold (0.6, picked on synthetic) is far too permissive on real text. It gives 35.6% false alarms, against 7.7% on synthetic. It still ranks first among the non-Sonnet judges because it misses only 8.1% of gold, and robust Rocchio absorbs part of the noise. Robust − loop is largest for it (+0.051), as Hamza's curve predicts for a judge with many false alarms. The threshold stays frozen, and this is reported as is.
 - **Integrity checks, all passed for all four judges:**
@@ -159,3 +159,28 @@ Prime spend: Gemma-4-31B $5.69 (cap $8), Haiku 4.5 $32.89 (cap $40). Tinker: ~60
   - the cascade judged exactly LUAR's top 50 on 512 of 512 queries;
   - no banned document was judged.
 - **Operational note:** both Tinker judges first stopped on expired Tinker sessions before finishing any query, and the untrained one later stalled on a hung request. `judges.TinkerVerifier` now reconnects on an expired session or a 3-minute timeout. The judge, prompt and threshold are unchanged. The runs resumed from their checkpoints.
+
+## Addendum A (2026-12-06, written before any real rerank call): rerank on top of the Sonnet-trained Qwen
+
+Hamza's Sonnet cache has not arrived, so the planned rerank (over the Sonnet loop) cannot run yet. This addendum adds a second rerank, over the **Sonnet-trained Qwen3-8B's robust arm**, whose 512 real rankings are already done. Everything else is the plan's rerank, unchanged: Sonnet 5.5 at medium effort, top 30, the `writing_big.ALIGNED` prompt, shuffled candidates, one call per query. The primary version is "verdicts", which keeps the judge's yes answers on top.
+
+- **Synthetic evidence (100 eval queries, before this addendum):** verdicts +0.050 [+0.031, +0.070], free +0.048 [+0.022, +0.073], $4.59 (`results/judges/rerank_qwen8b-distill_robust_claude-sonnet-5.5-medium_k30_eval.json`).
+- **Prediction:** a positive gain on real queries, probably larger than on synthetic. The Qwen judge says yes to 36% of wrong-author posts on real text, so many of the posts it ranks on top are wrong, and Sonnet can reorder them. "Free" may beat "verdicts" here for the same reason. Both are reported; verdicts stays primary.
+- **Cap:** $30 (estimated ~$24).
+
+addendum: {"rerank_loops": {"qwen8b-distill": {"cap_usd": 30}}}
+
+### Outcome of Addendum A (2026-12-07)
+
+512 of 512 real queries reranked, $25.24 (cap $30). CIs over the 55 authors.
+
+| Robust arm of the Sonnet-trained Qwen | nDCG@10 | vs loop alone |
+|---|---|---|
+| loop alone | 0.369 [0.323, 0.415] | |
+| **+ Sonnet rerank, yes kept on top (primary)** | **0.513 [0.462, 0.566]** | **+0.145 [+0.120, +0.169]** |
+| + Sonnet rerank, free reorder | 0.517 [0.465, 0.570] | +0.149 [+0.124, +0.173] |
+
+- **Prediction:** positive and larger than on synthetic (+0.050): **confirmed**, about three times as large. Free reorder is about equal to verdicts here (predicted "may beat"): not distinguishable.
+- Same caveat as for the Sonnet judge: the reranker is Sonnet, which may recognise some real authors.
+- Log: `results/judges_real_rerank_qwen8b-distill.txt`. Checkpoint: `runs/writing/judges/rerank_qwen8b-distill_k30_real.jsonl`.
+

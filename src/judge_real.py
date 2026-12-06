@@ -132,9 +132,16 @@ def run(a):
 
 def rerank(a):
     cfg = plan()
-    rc = cfg["rerank"]
-    if a.max_usd > cfg["caps_usd"]["rerank"]:
-        raise SystemExit(f"--max-usd above the plan's rerank cap (${cfg['caps_usd']['rerank']})")
+    rc = dict(cfg["rerank"])
+    cap = cfg["caps_usd"]["rerank"]
+    if a.loop and a.loop != rc["loop"]:  # a second rerank, allowed only by an addendum to the plan
+        m = re.search(r"^addendum: (.*)$", PLAN.read_text(), re.M)
+        extra = json.loads(m.group(1))["rerank_loops"] if m else {}
+        if a.loop not in extra:
+            raise SystemExit(f"no rerank over {a.loop} in the plan or its addendum")
+        rc["loop"], cap = a.loop, extra[a.loop]["cap_usd"]
+    if a.max_usd > cap:
+        raise SystemExit(f"--max-usd above the plan's rerank cap (${cap})")
     import threading
     from rerank_final import call  # noqa: E402  (its env line runs after common is loaded; TASK stays writing)
     from writing_big import ALIGNED
@@ -170,6 +177,32 @@ def rerank(a):
     with ThreadPoolExecutor(a.workers) as ex:
         list(ex.map(lambda q: _safe(one, q), qs))
     print(f"== reranked {len(done)}/{len(qs)} real queries, ${spent:.2f}")
+    rerank_report(rc, R, done, order)
+
+
+def rerank_report(rc, R, done, order):
+    """loop vs free (the LLM order replaces the top k) vs verdicts (yes kept on top, LLM order within groups)."""
+    au = authors(order)
+    its = [it for it in order if it["qid"] in done]
+    sc = {s: [] for s in ("loop", "free", "verdicts")}
+    for it in its:
+        x = R[it["qid"]]["arms"][rc["arm"]]
+        base, new = x["ranking"], done[it["qid"]]["order"]
+        yes = {d for d, v in zip(x["asked"], x["verdicts"]) if v}
+        rest = [d for d in base if d not in set(new)]  # same definitions as rerank_final.py (synthetic)
+        sc["loop"].append(L.ndcg(base, it["rel"]))
+        sc["free"].append(L.ndcg(new + rest, it["rel"]))
+        sc["verdicts"].append(L.ndcg([d for d in new if d in yes] + [d for d in new if d not in yes] + rest, it["rel"]))
+    g = [au[it["qid"]] for it in its]
+    print(f"== {rc['arm']} arm of {rc['loop']}, Sonnet listwise over its top {rc['k']}; {len(its)} real queries, "
+          f"{len(set(g))} authors; CIs over authors")
+    for s, v in sc.items():
+        m, lo, hi = boot(v, g)
+        line = f"   {s:8s} nDCG@10 {m:.3f} [{lo:.3f}, {hi:.3f}]"
+        if s != "loop":
+            dm, dlo, dhi = boot(np.array(v) - np.array(sc["loop"]), g)
+            line += f"   vs loop {dm:+.3f} [{dlo:+.3f}, {dhi:+.3f}]"
+        print(line)
 
 
 def _safe(f, x):
@@ -235,11 +268,71 @@ def report(a):
                 print(f"   {a.vs} - {t}: {m:+.3f} [{lo:+.3f}, {hi:+.3f}] / [{qlo:+.3f}, {qhi:+.3f}]")
 
 
+def summary(a):
+    """results/judges/real_summary.json: per judge and arm, nDCG@10 and R@100 with author CIs, the judge's error
+    rates on the cascade, and any finished rerank. Read by make_judge_slides.py."""
+    ids, X, Qe, order, text, qtext = L.data_real()
+    au = authors(order)
+    out = {"judges": {}, "reranks": {}}
+    for t in a.tags:
+        f = OUT / f"{t}_real_queries.jsonl"
+        if not f.exists():
+            continue
+        Q = {r["qid"]: r for r in map(json.loads, open(f))}
+        its = [it for it in order if it["qid"] in Q]
+        g = [au[it["qid"]] for it in its]
+        J = out["judges"][t] = {"n": len(its), "authors": len(set(g)), "usd": round(sum(Q[q].get("cost", 0) for q in Q), 2)}
+        for arm in ("cascade", "loop", "robust"):
+            s = [L.ndcg(Q[it["qid"]]["arms"][arm]["ranking"], it["rel"]) for it in its]
+            r = [L.recall(Q[it["qid"]]["arms"][arm]["ranking"], it["rel"], 100) for it in its]
+            J[arm] = {"ndcg10": boot(s, g), "r100": boot(r, g)}
+        c = [(d in it["rel"], y) for it in its for d, y in zip(Q[it["qid"]]["arms"]["cascade"]["asked"],
+                                                                 Q[it["qid"]]["arms"]["cascade"]["verdicts"])]
+        pos, neg = sum(x for x, _ in c), sum(not x for x, _ in c)
+        J["miss"] = sum(x and not y for x, y in c) / pos
+        J["false_alarm"] = sum((not x) and y for x, y in c) / neg
+        J["precision"] = sum(x and y for x, y in c) / max(sum(y for _, y in c), 1)
+    P, Pq = L.S.transform(X, Qe, None)  # LUAR alone, no judge: the first stage as in qac_live.checkpoint
+    nd, rc = [], []
+    for it in order:
+        s = P @ Pq[it["qi"]]
+        s[it["ban"]] = -np.inf
+        r = [ids[i] for i in np.argsort(-s, kind="stable")[:100]]
+        nd.append(L.ndcg(r, it["rel"]))
+        rc.append(L.recall(r, it["rel"], 100))
+    g = [au[it["qid"]] for it in order]
+    out["luar"] = {"ndcg10": boot(nd, g), "r100": boot(rc, g)}
+    for f in sorted(OUT.glob("rerank_*_real.jsonl")):
+        loop = f.stem[len("rerank_"):].rsplit("_k", 1)[0]
+        cfg = plan()["rerank"]
+        R = {r["qid"]: r for r in map(json.loads, open(OUT / f"{loop}_real_queries.jsonl"))}
+        done = {r["qid"]: r for r in map(json.loads, open(f))}
+        its = [it for it in order if it["qid"] in done]
+        g = [au[it["qid"]] for it in its]
+        sc = {s: [] for s in ("loop", "free", "verdicts")}
+        for it in its:
+            x = R[it["qid"]]["arms"][cfg["arm"]]
+            base, new = x["ranking"], done[it["qid"]]["order"]
+            yes = {d for d, v in zip(x["asked"], x["verdicts"]) if v}
+            rest = [d for d in base if d not in set(new)]
+            sc["loop"].append(L.ndcg(base, it["rel"]))
+            sc["free"].append(L.ndcg(new + rest, it["rel"]))
+            sc["verdicts"].append(L.ndcg([d for d in new if d in yes] + [d for d in new if d not in yes] + rest, it["rel"]))
+        out["reranks"][loop] = {"n": len(its), "usd": round(sum(r["usd"] for r in done.values()), 2),
+                                **{s: boot(v, g) for s, v in sc.items()},
+                                **{f"{s}_minus_loop": boot(np.array(sc[s]) - np.array(sc["loop"]), g)
+                                   for s in ("free", "verdicts")}}
+    p = ROOT / "results" / "judges" / "real_summary.json"
+    p.write_text(json.dumps(out, indent=1, default=float))
+    print("->", p)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["run", "rerank", "report"])
+    ap.add_argument("cmd", choices=["run", "rerank", "report", "summary"])
     ap.add_argument("--final", action="store_true", help="required: these are the real test queries")
     ap.add_argument("--tag")
+    ap.add_argument("--loop", help="rerank: whose rankings (default: the plan's; others need the addendum)")
     ap.add_argument("--tags", nargs="*", default=[])
     ap.add_argument("--vs", default="qwen8b-distill")
     ap.add_argument("--max-usd", type=float, default=0.0)
@@ -247,4 +340,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if a.cmd in ("run", "rerank") and not a.final:
         raise SystemExit("the real queries are test-only: add --final (and approve the plan first)")
-    {"run": run, "rerank": rerank, "report": report}[a.cmd](a)
+    {"run": run, "rerank": rerank, "report": report, "summary": summary}[a.cmd](a)

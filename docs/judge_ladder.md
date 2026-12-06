@@ -117,6 +117,10 @@ nDCG@10 on the 100 synthetic eval queries. LUAR alone, with no judge, scores **0
 
 Run once, with every setting frozen beforehand in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md) (committed before the run). nDCG@10, with 95% CIs that resample the 55 query authors.
 
+![Robust nDCG@10 per judge on the 512 real queries](img/judge_real_ladder.png)
+
+![Cascade, frozen loop and robust Rocchio per judge, nDCG@10 and R@100](img/judge_real_arms.png)
+
 | Judge | Cascade | Frozen loop (k = 25) | Robust Rocchio (k = 10) | Misses | False alarms | Precision | Cost |
 |---|---|---|---|---|---|---|---|
 | *LUAR alone (no judge)* | *0.207* | | | | | | |
@@ -141,7 +145,9 @@ Run once, with every setting frozen beforehand in [results/judges_real_FROZEN.md
 2. **Sonnet's lead is much bigger on real queries.** It is about 0.24 over the Sonnet-trained Qwen on robust Rocchio, against 0.074 on synthetic. Haiku drops the most: its cascade is below LUAR alone, because it misses 59% of the true posts.
    - One possible reason is that Sonnet recognizes many of the real OBLIQ authors (Hamza's probe). This run can't separate that from other differences between real and synthetic text.
 3. **My Qwen's yes-threshold doesn't transfer to real text.** The 0.6 cut, picked on synthetic blogs, gives 35.6% false alarms on real posts (7.7% on synthetic). It still misses only 8% of the true posts, and robust Rocchio absorbs much of the noise. Robust − frozen loop is +0.051, the largest of any judge, just as Hamza's curve predicts for a judge with many false alarms. The threshold stayed frozen; recalibrating it would need non-test data written like the real posts.
-4. **Not run yet:** the Sonnet row (a replay of Hamza's run-3 verdicts, for paired comparisons) and the Part D rerank on real queries. Both need his cache file.
+4. **Not run yet:** the Sonnet row as a replay of Hamza's run-3 verdicts (for paired comparisons) and the planned rerank over the Sonnet loop. Both need his cache file. The Sonnet numbers above are copied from run 3 ([results/run3_robust_FROZEN.md](../results/run3_robust_FROZEN.md)).
+
+![Misses and false alarms per judge on the real queries](img/judge_real_errors.png)
 
 ## How the Sonnet-trained Qwen was made
 
@@ -215,6 +221,27 @@ R@100 doesn't change, because only the top 30 is reordered.
 - **Why:** the yes/no answers come from 50 careful judgments, 25 posts at a time. One call that reads 30 posts at once sometimes pushes true posts down. The rerank works best for ordering posts *within* the groups the judge already made.
 - **It's cheap:** about $0.045 per query for +0.027 on the Sonnet loop. Switching the loop's judge from Sonnet to Opus adds +0.063, but costs about $0.21 more per query.
 
+### Part D on the 512 real queries: a Sonnet rerank on top of my Qwen
+
+Hamza's Sonnet verdicts aren't shared yet, so the planned rerank (over the Sonnet loop) can't run. Instead I reranked the **Sonnet-trained Qwen's robust loop**, whose 512 real rankings were already done. This was added to the frozen plan as Addendum A **before any real rerank call**, with a synthetic check first (100 eval queries: +0.050 [+0.031, +0.070], $4.59). The settings are the same as on synthetic: Sonnet 5.5 at medium effort, top 30, same prompt, "yes kept on top" as the primary version.
+
+| 512 real queries (CIs over 55 authors) | nDCG@10 | vs loop alone |
+|---|---|---|
+| My Qwen, robust loop alone | 0.369 [0.323, 0.415] | |
+| + Sonnet rerank, judge's yes kept on top (primary) | **0.513** [0.462, 0.566] | **+0.145** [+0.120, +0.169] |
+| + Sonnet rerank, free reorder | 0.517 [0.465, 0.570] | +0.149 [+0.124, +0.173] |
+| *Sonnet judging all 50 posts, robust (run 3)* | *0.609* | |
+
+Cost: $25.24 for 512 queries ($0.049 per query). Log: `results/judges_real_rerank_qwen8b-distill.txt`.
+
+![Rerank gain on synthetic and real queries](img/judge_real_rerank.png)
+
+**What this shows:**
+- **The rerank fixes much of my Qwen's weakness on real text.** The gain is three times the synthetic one (+0.145 vs +0.050), as predicted in the addendum: the Qwen judge says yes to 36% of wrong posts on real text, so its top 10 holds many wrong posts that Sonnet can push down.
+- **Free reorder is as good as keeping the yes answers here** (+0.149 vs +0.145). That differs from the Sonnet loop on synthetic, where free was not significant. Keeping a noisy judge's yes answers on top protects less.
+- **Cheap 8B loop + one Sonnet call: 0.513**, against 0.609 when Sonnet makes all 50 judgments ($0.135 per query for the three arms of run 3). It closes about 60% of the gap between my Qwen and Sonnet, for $0.049 per query of Prime.
+- **Caveat:** the reranker is Sonnet, so if Sonnet recognises some real (public) authors, the rerank benefits too. This run can't tell how much.
+
 ## Things that went wrong
 
 - **Qwen3.8-27B: no result, $3.00 wasted.** It's a "thinking" model and used its whole answer length reasoning before giving its answers. Every reply was cut off, and the code correctly refused to count a cut-off reply as "no". A retry would need thinking turned off.
@@ -235,18 +262,19 @@ They're left out of the main results because this study is about OBLIQ Writing. 
 | Where | Spent |
 |---|---|
 | Prime Intellect: judge ladder, smoke tests and the failed Qwen3.8-27B | about $71 |
-| Prime Intellect: Part D reranks (top 30, plus the top-10/20 window test) | $13.91 |
+| Prime Intellect: Part D reranks on synthetic (top 30, the top-10/20 window test, and over my Qwen's loop) | $18.50 |
 | Prime Intellect: Sonnet's labels for training Qwen (incl. a 2-query test) | $34.63 |
 | Prime Intellect: real queries, Gemma-4-31B + Haiku 4.5 | $38.58 |
-| **Prime Intellect total** | **about $158 of $300** |
+| Prime Intellect: real queries, Sonnet rerank over my Qwen's loop | $25.24 |
+| **Prime Intellect total** | **about $188 of $300** |
 | Tinker, main results: 2 threshold scans (6.0M tokens each), 2 eval runs (11.2M + 10.6M), 1 training run (24M) | about 58M tokens |
 | Tinker, real queries: two Qwen3-8B judges | about 120M tokens |
 | Tinker, "also tried" variants | about 96M tokens |
 
 ## Next steps
 
-1. **Real queries, the rest:** replay Sonnet from Hamza's run-3 cache, then run the Part D rerank, as frozen in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md).
-2. **Part D on a cheap loop:** rerank the Sonnet-trained Qwen's loop with Sonnet. Does a $0.045-per-query rerank lift a cheap 8B loop toward Sonnet's?
+1. **Real queries, the rest:** replay Sonnet from Hamza's run-3 cache, then run the Part D rerank over the Sonnet loop, as frozen in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md) (cap $35).
+2. **A cheaper reranker on the cheap loop:** the Sonnet rerank lifts my Qwen's loop to 0.513; would Gemma-31B or a fine-tuned listwise Qwen do the same without a Sonnet call?
 3. **Train Qwen on Opus's answers** instead of Sonnet's (about $80 for 400 queries). Does learning from a better judge make a better Qwen?
 4. **Recalibrate the Sonnet-trained Qwen for real-style text** without touching the test queries, e.g. by picking its threshold on non-OBLIQ text written like the real posts.
 
@@ -261,6 +289,9 @@ python judge_ladder.py threshold --run au8b_distill_sonnet55          # yes-thre
 python judge_ladder.py run --judge tinker:au8b_distill_sonnet55@0.6 --tag qwen8b-distill
 python judge_ladder.py table
 python rerank_final.py --run sonnet55 --model anthropic/claude-sonnet-5.5:medium --k 30 --max-usd 6
+python judge_real.py run --final --tag qwen8b-distill                 # real queries, frozen plan (also: qwen8b-base, gemma4-31b, haiku45)
+python judge_real.py rerank --final --loop qwen8b-distill --max-usd 30   # Addendum A
+python judge_real.py summary --tags qwen8b-distill qwen8b-base gemma4-31b haiku45   # results/judges/real_summary.json
 python make_judge_slides.py                                           # docs/judge_slides.pptx
 ```
 Verdicts are cached per (query, post) in `runs/writing_synth2/judges/`, so re-running a finished judge costs nothing.
