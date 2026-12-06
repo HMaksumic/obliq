@@ -15,3 +15,4 @@ judge_author/pairs_train.jsonl
 judge_author/pairs_dev.jsonl
 judge_author/pairs_test.jsonl
 !judge_author/runs/
+judge_author/pairs_distill_*
