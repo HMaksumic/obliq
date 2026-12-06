@@ -157,7 +157,17 @@ The rerank ([src/rerank_final.py](../src/rerank_final.py)) works like this:
 
 - **It's a window bigger than the 10 that get scored.** This lets the reranker pull a good post from ranks 11–30 up into the top 10. Reranking only the top 10 could change their order, but never which posts are in it.
 - **30 posts fit comfortably in one Sonnet call,** each cut to 3,000 characters.
-- **It's my choice, not part of the team plan, and I didn't tune it.** I fixed 30 before running, and the plan didn't specify a window. Trying 10, 20 and 50 is a cheap next step (about $5 per 100 queries each).
+- **I chose 30 before running, then tested 10 and 20 too** (Sonnet loop, 100 synthetic eval queries):
+
+  | Window | Yes kept on top | Free reorder | Cost |
+  |---|---|---|---|
+  | Top 10 | 0.528 (+0.019 [+0.011, +0.027]) | 0.530 (+0.021 [+0.013, +0.030]) | $1.70 |
+  | Top 20 | 0.531 (+0.022 [+0.008, +0.036]) | 0.530 (+0.021 [+0.005, +0.039]) | $3.14 |
+  | **Top 30** | **0.536 (+0.027 [+0.014, +0.041])** | 0.528 (+0.019 [−0.001, +0.040]) | $4.62 |
+
+  - **Every window helps.** Top 30 with the yes kept on top is best, so it is the window frozen for the real queries.
+  - **The differences between windows are small** (CIs overlap).
+  - **Why the window matters less than expected:** only 0.25 true posts per query sit at ranks 11–30, against 4.15 in the top 10. Most of the gain comes from ordering the top 10 better, not from pulling posts up from below. About half the true posts (≈4.2 of 9) aren't in the top 100 at all, and no reranker can reach those.
 
 ### Results
 
@@ -203,7 +213,7 @@ They're left out of the main results because this study is about OBLIQ Writing. 
 
 ## Next steps
 
-1. **Part D, window size:** rerank the top 10, 20 and 50 instead of 30. Also rerank the frozen loop (k = 25), not only robust Rocchio (k = 10).
+1. **Real queries:** run the judges and the rerank on the 512 real queries, as frozen in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md).
 2. **Part D on a cheap loop:** rerank the Sonnet-trained Qwen's loop with Sonnet. Does a $0.045-per-query rerank lift a cheap 8B loop toward Sonnet's?
 3. **Train Qwen on Opus's answers** instead of Sonnet's (about $80 for 400 queries). Does learning from a better judge make a better Qwen?
 4. **Real queries, later, with frozen configurations:** run the Sonnet-trained Qwen and Sonnet on the real Writing queries. Reuse Hamza's Sonnet caches if he shares them.

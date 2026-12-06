@@ -1,6 +1,6 @@
 # Frozen plan: judges of different sizes and a final rerank on the real Writing-Style queries (parts E and D)
 
-**Status: DRAFT, not yet approved. Nothing below has been run on a real query.**
+**Status: APPROVED by Alain, 2026-12-06, before any run on a real query.** Opus 5.5 is excluded to stay within budget.
 Written 2026-12-06 by Alain, before any of these judges has seen a real query. Every setting here was chosen on synthetic data only ([docs/judge_ladder.md](../docs/judge_ladder.md)); no setting may change after the run starts. Every result is reported, whatever it is.
 
 ## Why
@@ -30,7 +30,16 @@ This run checks whether those findings hold on the 512 real queries. There, Sonn
 - **Final rerank (part D):** after the Sonnet loop, Sonnet 5.5 (medium effort, via Prime) reranks the robust arm's top 30 in one call per query.
   - It uses the run-1 listwise prompt (`writing_big.ALIGNED`), with candidates shuffled by a per-query seed (`rerank_final.py`, unchanged).
   - **Primary version: "judge's yes kept on top"**, the version that won on synthetic. The "free" version comes from the same call and is reported too.
-  - The window (30) is fixed and was not tuned. Estimated cost ~$30.
+  - **Window: top 30, chosen on synthetic data on 2026-12-06** by the rule "pick the window that wins on the 100 synthetic eval queries" (Sonnet loop, yes kept on top):
+
+    | Window | nDCG@10 | vs loop alone (0.509) |
+    |---|---|---|
+    | Top 10 | 0.528 | +0.019 [+0.011, +0.027] |
+    | Top 20 | 0.531 | +0.022 [+0.008, +0.036] |
+    | **Top 30** | **0.536** | **+0.027 [+0.014, +0.041]** |
+
+    The differences between windows are small, and their CIs overlap.
+  - The rerank needs the Sonnet loop's real rankings, so it runs only after the Sonnet row (Hamza's cache). Estimated cost ~$30.
 
 ## Analysis (fixed now)
 
@@ -93,12 +102,18 @@ This run checks whether those findings hold on the 512 real queries. There, Sonn
   - the rerank window (30), prompt and primary version (yes kept on top).
 - **No judge in this plan has seen a real query or a real document during training.**
 
-## Command (to be written once the plan is approved)
+## Commands
 
+Code: [src/judge_real.py](../src/judge_real.py). It refuses to run without `--final`, without "Status: APPROVED" above, or with a judge or cap that is not in the config line below.
 ```
-OBLIQ_TASK=writing python judge_real.py run --final --judge <spec> --tag <tag> --max-usd <cap>
-OBLIQ_TASK=writing python judge_real.py rerank --final --run sonnet55 --model anthropic/claude-sonnet-5.5:medium --k 30 --max-usd 35
+python judge_real.py run --final --tag qwen8b-distill          # Tinker (cap $0: no Prime spend)
+python judge_real.py run --final --tag qwen8b-base
+python judge_real.py run --final --tag gemma4-31b --max-usd 8
+python judge_real.py run --final --tag haiku45 --max-usd 40
+python judge_real.py run --final --tag sonnet55                # replay only; stops on any uncached doc
+python judge_real.py rerank --final --max-usd 35
+python judge_real.py report --tags qwen8b-distill qwen8b-base gemma4-31b haiku45 sonnet55
 ```
 Checkpoints: `runs/writing/judges/<tag>_real_queries.jsonl`. Logs: `results/judges_real_<tag>.txt`.
 
-config: {"queries": "all 512 real, run-2 order (seed 0)", "arms": {"cascade": {"schedule": [25, 25]}, "loop": {"method": "rocchio", "hp": {"alpha": 1.0, "beta": 2, "gamma": 1}, "schedule": [25, 25]}, "robust": {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}}, "budget": 50, "judges": {"qwen8b-distill": "tinker:au8b_distill_sonnet55@0.6", "qwen8b-base": "tinker:base@0.85", "gemma4-31b": "prime:google/gemma-4-31b-it", "haiku45": "prime:anthropic/claude-haiku-4.5", "sonnet55": "replay runs/writing/qac_live_run3.jsonl"}, "rerank": {"model": "anthropic/claude-sonnet-5.5", "effort": "medium", "arm": "robust", "k": 30, "prompt": "writing_big.ALIGNED", "primary": "verdicts"}, "caps_usd": {"gemma4-31b": 8, "haiku45": 40, "rerank": 35}}
+config: {"queries": "all 512 real, run-2 order (seed 0)", "arms": {"cascade": {"schedule": [25, 25]}, "loop": {"method": "rocchio", "hp": {"alpha": 1.0, "beta": 2, "gamma": 1}, "schedule": [25, 25]}, "robust": {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}}, "budget": 50, "judges": {"qwen8b-distill": "tinker:au8b_distill_sonnet55@0.6", "qwen8b-base": "tinker:base@0.85", "gemma4-31b": "prime:google/gemma-4-31b-it", "haiku45": "prime:anthropic/claude-haiku-4.5", "sonnet55": "replay runs/writing/qac_live_run3.jsonl"}, "rerank": {"loop": "sonnet55", "model": "anthropic/claude-sonnet-5.5", "effort": "medium", "arm": "robust", "k": 30, "prompt": "writing_big.ALIGNED", "primary": "verdicts"}, "caps_usd": {"qwen8b-distill": 0, "qwen8b-base": 0, "sonnet55": 0, "gemma4-31b": 8, "haiku45": 40, "rerank": 35}}
