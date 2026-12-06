@@ -1,7 +1,7 @@
 # How much does the judge matter? Judges of different sizes, and a final rerank (parts E and D)
 
-Alain Irakarama, 2026-12-02. OBLIQ Writing-Style, **synthetic queries only**; no real test query was used for training or for any choice.
-Code: [src/judges.py](../src/judges.py), [src/judge_ladder.py](../src/judge_ladder.py), [src/judge_distill.py](../src/judge_distill.py), [src/rerank_final.py](../src/rerank_final.py). Results: `results/judges/*.json`. Slides: [judge_slides.pptx](judge_slides.pptx).
+Alain Irakarama, 2026-12-07. OBLIQ Writing-Style. Every choice and all training used **synthetic queries only**. The **512 real queries** were then run once, with settings frozen beforehand ([results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md)).
+Code: [src/judges.py](../src/judges.py), [src/judge_ladder.py](../src/judge_ladder.py), [src/judge_distill.py](../src/judge_distill.py), [src/rerank_final.py](../src/rerank_final.py), [src/judge_real.py](../src/judge_real.py). Results: `results/judges/*.json`. Slides: [judge_slides.pptx](judge_slides.pptx).
 
 ## The question
 
@@ -113,6 +113,36 @@ nDCG@10 on the 100 synthetic eval queries. LUAR alone, with no judge, scores **0
    - **Opus** gives the best scores (+0.063 over Sonnet with robust Rocchio), for about 2.3× Sonnet's price.
    - **The Sonnet-trained Qwen3-8B** is the best value: it cost $34.45 of Sonnet labels plus one Tinker training run. Then it needs about 11M Tinker tokens per 100 queries, and no API calls.
 
+## Part E on the 512 real queries (frozen run)
+
+Run once, with every setting frozen beforehand in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md) (committed before the run). nDCG@10, with 95% CIs that resample the 55 query authors.
+
+| Judge | Cascade | Frozen loop (k = 25) | Robust Rocchio (k = 10) | Misses | False alarms | Precision | Cost |
+|---|---|---|---|---|---|---|---|
+| *LUAR alone (no judge)* | *0.207* | | | | | | |
+| Qwen3-8B, untrained | 0.033 | 0.071 | 0.049 | 98.0% | 0.1% | 47.3% | ~60M Tinker tokens |
+| Claude Haiku 4.5 | 0.190 | 0.231 | 0.262 | 59.4% | 7.6% | 22.5% | $32.89 |
+| Gemma-4-31B | 0.244 | 0.296 | 0.325 | 40.7% | 11.0% | 22.7% | $5.69 |
+| **Sonnet-trained Qwen3-8B (mine)** | **0.260** | **0.318** | **0.369** [0.323, 0.415] | 8.1% | 35.6% | 12.3% | ~60M Tinker tokens |
+| *Sonnet 5.5 (Hamza's run 3)* | *0.382* | *0.562* | *0.609* | *10.6%* | *3.0%* | *61.8%* | |
+
+| Sonnet-trained Qwen3-8B vs (robust, paired) | Difference [CI over authors] |
+|---|---|
+| Untrained Qwen3-8B | **+0.320** [+0.277, +0.364] |
+| Gemma-4-31B | **+0.044** [+0.020, +0.069] |
+| Haiku 4.5 | **+0.106** [+0.074, +0.139] |
+
+**What the real queries show:**
+1. **The synthetic findings hold.** Every prediction recorded before the run that could be checked was confirmed:
+   - the judges come out in the same order;
+   - the Sonnet-trained Qwen is the best judge after Sonnet, ahead of Gemma-31B and Haiku;
+   - untrained Qwen falls below LUAR alone;
+   - robust Rocchio beats the cascade with every judge.
+2. **Sonnet's lead is much bigger on real queries.** It is about 0.24 over the Sonnet-trained Qwen on robust Rocchio, against 0.074 on synthetic. Haiku drops the most: its cascade is below LUAR alone, because it misses 59% of the true posts.
+   - One possible reason is that Sonnet recognizes many of the real OBLIQ authors (Hamza's probe). This run can't separate that from other differences between real and synthetic text.
+3. **My Qwen's yes-threshold doesn't transfer to real text.** The 0.6 cut, picked on synthetic blogs, gives 35.6% false alarms on real posts (7.7% on synthetic). It still misses only 8% of the true posts, and robust Rocchio absorbs much of the noise. Robust − frozen loop is +0.051, the largest of any judge, just as Hamza's curve predicts for a judge with many false alarms. The threshold stayed frozen; recalibrating it would need non-test data written like the real posts.
+4. **Not run yet:** the Sonnet row (a replay of Hamza's run-3 verdicts, for paired comparisons) and the Part D rerank on real queries. Both need his cache file.
+
 ## How the Sonnet-trained Qwen was made
 
 This follows the plan's "fine-tune the smaller models using labels from a larger model".
@@ -205,18 +235,20 @@ They're left out of the main results because this study is about OBLIQ Writing. 
 | Where | Spent |
 |---|---|
 | Prime Intellect: judge ladder, smoke tests and the failed Qwen3.8-27B | about $71 |
-| Prime Intellect: Part D reranks | $9.07 |
+| Prime Intellect: Part D reranks (top 30, plus the top-10/20 window test) | $13.91 |
 | Prime Intellect: Sonnet's labels for training Qwen (incl. a 2-query test) | $34.63 |
-| **Prime Intellect total** | **about $115 of $300** |
+| Prime Intellect: real queries, Gemma-4-31B + Haiku 4.5 | $38.58 |
+| **Prime Intellect total** | **about $158 of $300** |
 | Tinker, main results: 2 threshold scans (6.0M tokens each), 2 eval runs (11.2M + 10.6M), 1 training run (24M) | about 58M tokens |
+| Tinker, real queries: two Qwen3-8B judges | about 120M tokens |
 | Tinker, "also tried" variants | about 96M tokens |
 
 ## Next steps
 
-1. **Real queries:** run the judges and the rerank on the 512 real queries, as frozen in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md).
+1. **Real queries, the rest:** replay Sonnet from Hamza's run-3 cache, then run the Part D rerank, as frozen in [results/judges_real_FROZEN.md](../results/judges_real_FROZEN.md).
 2. **Part D on a cheap loop:** rerank the Sonnet-trained Qwen's loop with Sonnet. Does a $0.045-per-query rerank lift a cheap 8B loop toward Sonnet's?
 3. **Train Qwen on Opus's answers** instead of Sonnet's (about $80 for 400 queries). Does learning from a better judge make a better Qwen?
-4. **Real queries, later, with frozen configurations:** run the Sonnet-trained Qwen and Sonnet on the real Writing queries. Reuse Hamza's Sonnet caches if he shares them.
+4. **Recalibrate the Sonnet-trained Qwen for real-style text** without touching the test queries, e.g. by picking its threshold on non-OBLIQ text written like the real posts.
 
 ## Reproduce
 

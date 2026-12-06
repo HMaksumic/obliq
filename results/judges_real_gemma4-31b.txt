@@ -1,0 +1,20 @@
+== gemma4-31b (prime:google/gemma-4-31b-it) on 512 real queries; 0 already done; cap $8.00
+   32/512 queries, $0.35
+   64/512 queries, $0.71
+   96/512 queries, $1.08
+   128/512 queries, $1.43
+   160/512 queries, $1.78
+   192/512 queries, $2.13
+   224/512 queries, $2.49
+   256/512 queries, $2.84
+   288/512 queries, $3.21
+   320/512 queries, $3.57
+   352/512 queries, $3.91
+/Users/alain/obliq-retrieval/src/qac_sim.py:193: RuntimeWarning: invalid value encountered in matmul
+  self.score = P @ v
+   384/512 queries, $4.27
+   416/512 queries, $4.64
+   448/512 queries, $4.97
+   480/512 queries, $5.33
+   512/512 queries, $5.69
+== stopped: all done; 512 queries; $5.69 new

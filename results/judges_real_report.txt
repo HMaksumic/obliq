@@ -1,0 +1,30 @@
+== 512 real queries finished by every judge in ['qwen8b-distill', 'qwen8b-base', 'gemma4-31b', 'haiku45']; 55 authors. CIs: [authors] / [queries]
+
+-- qwen8b-distill
+   cascade  nDCG@10 0.260 [0.226, 0.295]  R@100 0.385
+   loop     nDCG@10 0.318 [0.272, 0.363]  R@100 0.537
+   robust   nDCG@10 0.369 [0.323, 0.415]  R@100 0.589
+   judge on the cascade's candidates: miss 8.1%, false alarms 35.6%, precision 12.3%
+
+-- qwen8b-base
+   cascade  nDCG@10 0.033 [0.025, 0.041]  R@100 0.132
+   loop     nDCG@10 0.071 [0.058, 0.083]  R@100 0.214
+   robust   nDCG@10 0.049 [0.038, 0.062]  R@100 0.186
+   judge on the cascade's candidates: miss 98.0%, false alarms 0.1%, precision 47.3%
+
+-- gemma4-31b
+   cascade  nDCG@10 0.244 [0.208, 0.281]  R@100 0.297
+   loop     nDCG@10 0.296 [0.249, 0.344]  R@100 0.415
+   robust   nDCG@10 0.325 [0.278, 0.374]  R@100 0.456
+   judge on the cascade's candidates: miss 40.7%, false alarms 11.0%, precision 22.7%
+
+-- haiku45
+   cascade  nDCG@10 0.190 [0.157, 0.224]  R@100 0.245
+   loop     nDCG@10 0.231 [0.193, 0.269]  R@100 0.313
+   robust   nDCG@10 0.262 [0.223, 0.306]  R@100 0.357
+   judge on the cascade's candidates: miss 59.4%, false alarms 7.6%, precision 22.5%
+
+== robust nDCG@10, paired differences vs qwen8b-distill
+   qwen8b-distill - qwen8b-base: +0.320 [+0.277, +0.364] / [+0.296, +0.343]
+   qwen8b-distill - gemma4-31b: +0.044 [+0.020, +0.069] / [+0.025, +0.063]
+   qwen8b-distill - haiku45: +0.106 [+0.074, +0.139] / [+0.086, +0.127]

@@ -1,0 +1,18 @@
+== haiku45 (prime:anthropic/claude-haiku-4.5) on 512 real queries; 0 already done; cap $40.00
+   32/512 queries, $2.01
+   64/512 queries, $4.06
+   96/512 queries, $6.18
+   128/512 queries, $8.17
+   160/512 queries, $10.23
+   192/512 queries, $12.24
+   224/512 queries, $14.36
+   256/512 queries, $16.44
+   288/512 queries, $18.56
+   320/512 queries, $20.65
+   352/512 queries, $22.64
+   384/512 queries, $24.68
+   416/512 queries, $26.76
+   448/512 queries, $28.73
+   480/512 queries, $30.78
+   512/512 queries, $32.89
+== stopped: all done; 512 queries; $32.89 new

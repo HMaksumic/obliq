@@ -1,0 +1,18 @@
+== qwen8b-distill (tinker:au8b_distill_sonnet55@0.6) on 512 real queries; 0 already done; cap $0.00
+   32/512 queries, $0.00
+   64/512 queries, $0.00
+   96/512 queries, $0.00
+   128/512 queries, $0.00
+   160/512 queries, $0.00
+   192/512 queries, $0.00
+   224/512 queries, $0.00
+   256/512 queries, $0.00
+   288/512 queries, $0.00
+   320/512 queries, $0.00
+   352/512 queries, $0.00
+   384/512 queries, $0.00
+   416/512 queries, $0.00
+   448/512 queries, $0.00
+   480/512 queries, $0.00
+   512/512 queries, $0.00
+== stopped: all done; 512 queries; $0.00 new; 54883414 Tinker prompt tokens

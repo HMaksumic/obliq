@@ -117,3 +117,45 @@ python judge_real.py report --tags qwen8b-distill qwen8b-base gemma4-31b haiku45
 Checkpoints: `runs/writing/judges/<tag>_real_queries.jsonl`. Logs: `results/judges_real_<tag>.txt`.
 
 config: {"queries": "all 512 real, run-2 order (seed 0)", "arms": {"cascade": {"schedule": [25, 25]}, "loop": {"method": "rocchio", "hp": {"alpha": 1.0, "beta": 2, "gamma": 1}, "schedule": [25, 25]}, "robust": {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}}, "budget": 50, "judges": {"qwen8b-distill": "tinker:au8b_distill_sonnet55@0.6", "qwen8b-base": "tinker:base@0.85", "gemma4-31b": "prime:google/gemma-4-31b-it", "haiku45": "prime:anthropic/claude-haiku-4.5", "sonnet55": "replay runs/writing/qac_live_run3.jsonl"}, "rerank": {"loop": "sonnet55", "model": "anthropic/claude-sonnet-5.5", "effort": "medium", "arm": "robust", "k": 30, "prompt": "writing_big.ALIGNED", "primary": "verdicts"}, "caps_usd": {"qwen8b-distill": 0, "qwen8b-base": 0, "sonnet55": 0, "gemma4-31b": 8, "haiku45": 40, "rerank": 35}}
+
+## Outcome (2026-12-06/07): four judges done on all 512 real queries; Sonnet row and rerank wait for Hamza's cache
+
+Prime spend: Gemma-4-31B $5.69 (cap $8), Haiku 4.5 $32.89 (cap $40). Tinker: ~60M prompt tokens per Qwen judge. Full report: `results/judges_real_report.txt`; logs `results/judges_real_<tag>.txt`.
+
+| 512 real queries, nDCG@10 (95% CI over 55 authors) | Cascade | Frozen loop | Robust Rocchio | Misses | False alarms | Precision |
+|---|---|---|---|---|---|---|
+| LUAR alone (no judge) | 0.207 | | | | | |
+| Qwen3-8B, untrained | 0.033 | 0.071 | 0.049 [0.038, 0.062] | 98.0% | 0.1% | 47.3% |
+| Claude Haiku 4.5 | 0.190 | 0.231 | 0.262 [0.223, 0.306] | 59.4% | 7.6% | 22.5% |
+| Gemma-4-31B | 0.244 | 0.296 | 0.325 [0.278, 0.374] | 40.7% | 11.0% | 22.7% |
+| **Sonnet-trained Qwen3-8B** | **0.260** | **0.318** | **0.369 [0.323, 0.415]** | 8.1% | 35.6% | 12.3% |
+| Sonnet 5.5 (run 3, not replayed yet) | 0.382 | 0.562 | 0.609 | 10.6% | 3.0% | 61.8% |
+
+- **Primary (E), robust, paired, CIs over authors / queries:**
+
+  | Sonnet-trained Qwen3-8B vs | Difference |
+  |---|---|
+  | Untrained Qwen3-8B | **+0.320** [+0.277, +0.364] / [+0.296, +0.343] |
+  | Gemma-4-31B | **+0.044** [+0.020, +0.069] / [+0.025, +0.063] |
+  | Haiku 4.5 | **+0.106** [+0.074, +0.139] / [+0.086, +0.127] |
+  | Sonnet 5.5 | not run yet: needs the run-3 cache. Unpaired, 0.369 vs 0.609. |
+
+- **Secondary, robust − cascade / loop − cascade / robust − loop (CIs over authors):**
+  - Sonnet-trained Qwen: +0.109 [+0.087, +0.131] / +0.057 [+0.038, +0.077] / +0.051 [+0.039, +0.064]
+  - Gemma-31B: +0.081 [+0.058, +0.106] / +0.052 [+0.030, +0.074] / +0.029 [+0.015, +0.044]
+  - Haiku: +0.073 [+0.056, +0.092] / +0.041 [+0.026, +0.056] / +0.032 [+0.021, +0.044]
+  - untrained Qwen: +0.016 [+0.008, +0.025] / +0.038 [+0.026, +0.049] / −0.022 [−0.031, −0.012]
+- **Predictions:**
+  1. Judge order Sonnet > Sonnet-trained Qwen > Gemma ≈ Haiku > untrained Qwen: **confirmed in order**. Gemma and Haiku are not about equal, though: Haiku is clearly worse (−0.063 [−0.092, −0.035]).
+  2. Untrained Qwen below LUAR alone in every arm: **confirmed** (0.033 / 0.071 / 0.049).
+  3. Sonnet-trained Qwen beats Haiku and Gemma, and stays below Sonnet: **confirmed** (the Sonnet comparison is unpaired until the replay).
+  4. Robust − cascade positive for every judge: **confirmed**, including untrained Qwen (+0.016). It is largest for the Sonnet-trained Qwen among the judges run here; Sonnet's run 3 gave +0.227.
+  5. Rerank: pending.
+  6. Larger gaps on real queries than on synthetic: **confirmed**. Robust Sonnet − Sonnet-trained Qwen is about 0.24 here, against 0.074 on synthetic. Memorization is one possible reason (see the plan); this run cannot separate it from other differences between real and synthetic text.
+- **Unexpected:** the Sonnet-trained Qwen's yes-threshold (0.6, picked on synthetic) is far too permissive on real text. It gives 35.6% false alarms, against 7.7% on synthetic. It still ranks first among the non-Sonnet judges because it misses only 8.1% of gold, and robust Rocchio absorbs part of the noise. Robust − loop is largest for it (+0.051), as Hamza's curve predicts for a judge with many false alarms. The threshold stays frozen, and this is reported as is.
+- **Integrity checks, all passed for all four judges:**
+  - the finished set is all 512 queries, in order;
+  - every arm judged 50 unique documents per query;
+  - the cascade judged exactly LUAR's top 50 on 512 of 512 queries;
+  - no banned document was judged.
+- **Operational note:** both Tinker judges first stopped on expired Tinker sessions before finishing any query, and the untrained one later stalled on a hung request. `judges.TinkerVerifier` now reconnects on an expired session or a 3-minute timeout. The judge, prompt and threshold are unchanged. The runs resumed from their checkpoints.

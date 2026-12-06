@@ -96,18 +96,23 @@ class TinkerVerifier:
         if self.path.exists():
             for r in map(json.loads, open(self.path)):
                 self.p[(r["qid"], r["doc"])] = r["p_yes"]
-        if run == "base":  # the untrained model, same prompt
-            self.client = tinker.ServiceClient().create_sampling_client(base_model="Qwen/Qwen3-8B")
-        else:
-            sp = (ROOT / "judge_author" / "runs" / run / "sampler_path.txt").read_text().strip()
-            self.client = tinker.ServiceClient().create_sampling_client(model_path=sp)
-        self.client = self.client.result() if hasattr(self.client, "result") else self.client
+        self.run = run
+        self.client = self._connect()
         self.tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
         self.yes = [self.tok.encode(w, add_special_tokens=False)[0] for w in ("Yes", "yes")]
         self.no = [self.tok.encode(w, add_special_tokens=False)[0] for w in ("No", "no")]
         self.params = tinker.SamplingParams(max_tokens=1, temperature=1.0)
         self.pool = ThreadPoolExecutor(workers)
         self.name = f"tinker:{run}@{threshold}"
+
+    def _connect(self):
+        import tinker
+        if self.run == "base":  # the untrained model, same prompt
+            c = tinker.ServiceClient().create_sampling_client(base_model="Qwen/Qwen3-8B")
+        else:
+            sp = (ROOT / "judge_author" / "runs" / self.run / "sampler_path.txt").read_text().strip()
+            c = tinker.ServiceClient().create_sampling_client(model_path=sp)
+        return c.result() if hasattr(c, "result") else c
 
     def _p(self, query, doc_text):
         import math
@@ -117,8 +122,19 @@ class TinkerVerifier:
         s = self.tok.apply_chat_template([{"role": "system", "content": system}, {"role": "user", "content": user}],
                                          tokenize=False, add_generation_prompt=True, enable_thinking=False)
         ids = self.tok.encode(s, add_special_tokens=False)
-        out = self.client.sample(prompt=tinker.ModelInput.from_ints(ids), num_samples=1, sampling_params=self.params,
-                                 topk_sample_logprobs=20).result()
+        for attempt in range(4):  # an expired Tinker session (no heartbeat) is reopened; the judge is unchanged
+            try:
+                client = self.client
+                out = client.sample(prompt=tinker.ModelInput.from_ints(ids), num_samples=1,
+                                    sampling_params=self.params, topk_sample_logprobs=20).result(timeout=180)
+                break
+            except Exception as e:  # expired session, or a request that hangs: reconnect and retry
+                hung = "timeout" in type(e).__name__.lower() or "timed out" in str(e).lower()
+                if attempt == 3 or not (hung or "expired" in str(e).lower()):
+                    raise
+                with self.lock:
+                    if self.client is client:
+                        self.client = self._connect()
         lp = dict(out.sequences[0].topk_logprobs[0])
         lse = lambda t: np.logaddexp.reduce([lp.get(i, -1e4) for i in t])  # noqa: E731
         x = float(np.clip(lse(self.yes) - lse(self.no), -50, 50))

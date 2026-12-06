@@ -1,0 +1,19 @@
+== qwen8b-base (tinker:base@0.85) on 512 real queries; 0 already done; cap $0.00
+== qwen8b-base (tinker:base@0.85) on 512 real queries; 4 already done; cap $0.00
+   36/512 queries, $0.00
+   68/512 queries, $0.00
+   100/512 queries, $0.00
+   132/512 queries, $0.00
+   164/512 queries, $0.00
+   196/512 queries, $0.00
+   228/512 queries, $0.00
+   260/512 queries, $0.00
+   292/512 queries, $0.00
+   324/512 queries, $0.00
+   356/512 queries, $0.00
+   388/512 queries, $0.00
+   420/512 queries, $0.00
+   452/512 queries, $0.00
+   484/512 queries, $0.00
+   512/512 queries, $0.00
+== stopped: all done; 512 queries; $0.00 new; 60439996 Tinker prompt tokens
