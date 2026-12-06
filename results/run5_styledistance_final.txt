@@ -1,0 +1,13 @@
+== Run 5, styledistance, real Writing-Style queries (512): robust only; backend prime; 71619 cached verdicts reused; 0 queries already done; cap $50.00 new, $0.00 spent so far
+   [styledistance: 64 queries, $4.67 new] embedding alone nDCG@10 0.100 | robust nDCG@10 0.449 [0.376, 0.522] (per-query bootstrap) | found 0.367 | R@100 0.510 | verifier misses 6.2%, false alarms 5.0%, precision 57.1%
+   [styledistance: 128 queries, $9.35 new] embedding alone nDCG@10 0.106 | robust nDCG@10 0.411 [0.361, 0.461] (per-query bootstrap) | found 0.347 | R@100 0.484 | verifier misses 10.4%, false alarms 4.9%, precision 54.4%
+   [styledistance: 192 queries, $14.01 new] embedding alone nDCG@10 0.115 | robust nDCG@10 0.404 [0.362, 0.446] (per-query bootstrap) | found 0.349 | R@100 0.471 | verifier misses 11.7%, false alarms 5.0%, precision 53.4%
+   [styledistance: 256 queries, $18.83 new] embedding alone nDCG@10 0.110 | robust nDCG@10 0.398 [0.363, 0.435] (per-query bootstrap) | found 0.344 | R@100 0.463 | verifier misses 12.4%, false alarms 5.0%, precision 53.1%
+   [styledistance: 320 queries, $23.62 new] embedding alone nDCG@10 0.108 | robust nDCG@10 0.392 [0.360, 0.423] (per-query bootstrap) | found 0.337 | R@100 0.464 | verifier misses 12.8%, false alarms 5.0%, precision 52.2%
+   [styledistance: 384 queries, $28.27 new] embedding alone nDCG@10 0.112 | robust nDCG@10 0.395 [0.366, 0.424] (per-query bootstrap) | found 0.336 | R@100 0.460 | verifier misses 12.4%, false alarms 5.0%, precision 52.0%
+   [styledistance: 448 queries, $33.02 new] embedding alone nDCG@10 0.111 | robust nDCG@10 0.398 [0.372, 0.426] (per-query bootstrap) | found 0.337 | R@100 0.462 | verifier misses 12.7%, false alarms 4.9%, precision 53.0%
+   [styledistance: 512 queries, $37.82 new] embedding alone nDCG@10 0.110 | robust nDCG@10 0.393 [0.369, 0.418] (per-query bootstrap) | found 0.333 | R@100 0.458 | verifier misses 13.0%, false alarms 5.0%, precision 51.8%
+
+== All queries done
+   [styledistance: 512 queries, $37.82 new] embedding alone nDCG@10 0.110 | robust nDCG@10 0.393 [0.369, 0.418] (per-query bootstrap) | found 0.333 | R@100 0.458 | verifier misses 13.0%, false alarms 5.0%, precision 51.8%
+   cost: $37.82 new for 2560 calls (cached verdicts free)

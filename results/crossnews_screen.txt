@@ -1,0 +1,11 @@
+== CrossNews articles: 399 queries (one per author), 3990 docs, 9 gold each; 50 judgments; verifiers (miss, false alarm): perfect (0.0, 0.0), writing (0.127, 0.06), weak (0.25, 0.15)
+
+== luar: first stage nDCG@10 0.185  MAP@R 0.101  gold in top 50 3.02  reach (centroid of 3, MAP of the other 6) 0.145  top-10 same outlet as query 0.96
+   perfect  cascade 0.461  loop 0.554 (+0.093)  robust 0.601 (+0.140)  nohub 0.585 (+0.123)  | gold found cascade 0.34 / loop 0.43 / robust 0.48 / nohub 0.46
+   writing  cascade 0.369  loop 0.423 (+0.053)  robust 0.466 (+0.097)  nohub 0.449 (+0.079)  | gold found cascade 0.34 / loop 0.40 / robust 0.44 / nohub 0.42
+   weak     cascade 0.282  loop 0.301 (+0.019)  robust 0.337 (+0.055)  nohub 0.317 (+0.035)  | gold found cascade 0.34 / loop 0.37 / robust 0.41 / nohub 0.39
+
+== qwen3: first stage nDCG@10 0.176  MAP@R 0.096  gold in top 50 2.94  reach (centroid of 3, MAP of the other 6) 0.147  top-10 same outlet as query 0.80
+   perfect  cascade 0.452  loop 0.521 (+0.069)  robust 0.522 (+0.070)  nohub 0.522 (+0.071)  | gold found cascade 0.33 / loop 0.40 / robust 0.41 / nohub 0.41
+   writing  cascade 0.363  loop 0.406 (+0.042)  robust 0.408 (+0.045)  nohub 0.405 (+0.042)  | gold found cascade 0.33 / loop 0.37 / robust 0.38 / nohub 0.38
+   weak     cascade 0.280  loop 0.304 (+0.024)  robust 0.303 (+0.023)  nohub 0.302 (+0.022)  | gold found cascade 0.33 / loop 0.36 / robust 0.36 / nohub 0.36
