@@ -1,0 +1,26 @@
+{
+ "source": "runs/writing_synth2/qac_live_tune.jsonl (pilot: 20 tune queries, LUAR top 50)",
+ "judgments": 1000,
+ "gold_judged": 76,
+ "miss": 0.10526315789473684,
+ "false_alarm": 0.04220779220779221,
+ "confusion": {
+  "p0": 0.013204969494587259,
+  "pc": 0.8860650220578664,
+  "pi_logit": -3.5014604556161086,
+  "pi_slope": 0.0,
+  "sim_mean": 0.7502131125465404,
+  "sim_sd": 0.059095198294350865,
+  "nll": 138.09543442699203
+ },
+ "confusion-s": {
+  "p0": 0.021244569246139905,
+  "pc": 0.9215451556920727,
+  "pi_logit": -4.717782297984934,
+  "pi_slope": 1.2651433059394903,
+  "sim_mean": 0.7502131125465404,
+  "sim_sd": 0.059095198294350865,
+  "nll": 136.28651216178946
+ },
+ "p_fa_given_same_author_fa": 0.7
+}

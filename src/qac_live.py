@@ -23,12 +23,12 @@ from datetime import date
 
 import numpy as np
 
+import feedback as F
 import qac_sim as S
 from common import (REAL, ROOT, SYNTH, TASK, gold_items, load, load_embeddings, load_qrels, ndcg, read_jsonl, recall,
                     runs_dir, write_json)
 from verifier import BACKENDS, EFFORT, MODEL, PROMPT, Verifier, norm  # noqa: F401 (PROMPT: the frozen prompt)
 
-assert TASK in (SYNTH, REAL), f"{TASK}: Writing-Style only"
 RUNS = runs_dir()
 FROZEN = ROOT / "results" / "qac_live_writing_FROZEN.md"
 ROUNDS = 2  # budget 50 = 2 x S.B
@@ -57,25 +57,44 @@ class Oracle:
         return self.verifier.judge(self.pub["qid"], self.query, [self.ids[d] for d in docs], self.text)
 
 
-def process(it, arms, ids, X, Qe, verifier, query, text):
-    """Run every arm on one query. Returns {arm: {asked, verdicts, rankings (one per round)}}."""
+DEFAULT_SCHEDULE = [S.B] * ROUNDS
+
+
+def process(it, arms, ids, X, Qe, verifier, query, text, style=None):
+    """Run every arm on one query. Returns {arm: {asked, verdicts, rankings (one per round)[, counts]}}.
+
+    Arms are (method, hp): a qac_sim.Run method in rounds of 25 + 25, or "robust" (feedback.RobustRocchio, which
+    needs style = (Style-Embedding docs, queries) and sets its own schedule). An arm with a non-default schedule
+    also records counts, the number of docs judged when each ranking was taken."""
     pub = {k: it[k] for k in ("qid", "qi", "ban")}  # what the methods may see: no gold
     out = {}
     for name, (m, hp) in arms.items():
-        run, orc = S.Run(m, hp, pub, X, Qe, S.QUERY_IS_DOC), Oracle(pub, ids, verifier, query, text, BUDGET)
-        rankings = []
-        for t in range(ROUNDS):
+        if m == "robust":
+            run = F.RobustRocchio(hp, pub, X, Qe, *style)
+            schedule = run.schedule
+        else:
+            run, schedule = S.Run(m, hp, pub, X, Qe, S.QUERY_IS_DOC), DEFAULT_SCHEDULE
+        orc = Oracle(pub, ids, verifier, query, text, BUDGET)
+        rankings, counts = [], []
+        for t in range(len(schedule)):
             docs = run.pick(t)
             run.observe(docs, orc(docs))
             rankings.append(run.ranking(ids))
+            counts.append(len(orc.order))
         out[name] = {"asked": [ids[d] for d in orc.order], "verdicts": [run.lab[d] for d in orc.order],
                      "rankings": rankings}
+        if schedule != DEFAULT_SCHEDULE:
+            out[name]["counts"] = counts
     return out
 
 
-def warm(arms, X, Qe):
-    for _, hp in arms.values():
-        S.transform(X, Qe, hp.get("alpha"))  # fill qac_sim's cache before threads share it
+def warm(arms, X, Qe, style=None):
+    """Fill qac_sim's and feedback's caches before threads share them."""
+    for m, hp in arms.values():
+        if m == "robust":
+            F.space(X, Qe, *style, hp)
+        else:
+            S.transform(X, Qe, hp.get("alpha"))
 
 
 # ---------------------------------------------------------------- scoring and reports
@@ -83,8 +102,9 @@ def warm(arms, X, Qe):
 def scored(it, arm):
     """[(nDCG@10, R@100, found) after each round], scored against gold after the fact."""
     rel, gold = it["rel"], set(it["rel"])
-    return [(ndcg(r, rel), recall(r, rel, 100), len(set(arm["asked"][: S.B * (t + 1)]) & gold) / len(gold))
-            for t, r in enumerate(arm["rankings"])]
+    counts = arm.get("counts") or [S.B * (t + 1) for t in range(len(arm["rankings"]))]
+    return [(ndcg(r, rel), recall(r, rel, 100), len(set(arm["asked"][:n]) & gold) / len(gold))
+            for n, r in zip(counts, arm["rankings"])]
 
 
 def confusion(rows):
@@ -256,10 +276,10 @@ def run(a):
 
 # ---------------------------------------------------------------- real queries (test-only)
 
-def data_real(task=REAL):
+def data_real(task=REAL, rep="luar"):
     """All real queries with gold, in the fixed processing order (gold is used only for scoring)."""
     corpus, queries, excluded = load(task)
-    X, Qe = load_embeddings("luar", task)
+    X, Qe = load_embeddings(rep, task)
     assert X.shape[0] == len(corpus) and Qe.shape[0] == len(queries), (X.shape, Qe.shape)
     ids, items = gold_items(corpus, queries, excluded, load_qrels("qrels.tsv", task))
     by = {it["qid"]: it for it in items}
@@ -333,9 +353,368 @@ def final(a):
           f"${sum(done[it['qid']]['cost'] for it in fin) / len(fin):.4f}/query for both arms together")
 
 
+# ---------------------------------------------------------------- run 3: robust Rocchio (test-only)
+
+PLAN3 = ROOT / "results" / "run3_robust_FROZEN.md"
+RUN3_CACHE, RUN3_QUERIES = "qac_live_run3.jsonl", "qac_live_run3_queries.jsonl"
+PAIRS3 = (("robust", "loop"), ("robust", "cascade"), ("loop", "cascade"))
+
+
+def arms3():
+    cfg = frozen_config()
+    return {"cascade": CASCADE, "loop": (cfg["method"], cfg["hp"]), "robust": ("robust", F.CANDIDATE_B)}
+
+
+def final_scores(items, res, arms):
+    """{arm: {qid: (nDCG@10, R@100, found)}} at the full budget (each arm's last ranking)."""
+    return {name: {it["qid"]: scored(it, res[it["qid"]][name])[-1] for it in items} for name in arms}
+
+
+def paired(a, b, n=10000):
+    q = sorted(a)
+    d = np.array([a[k][0] - b[k][0] for k in q])
+    s = np.random.default_rng(S.SEED).choice(d, size=(n, len(d))).mean(1)
+    return d.mean(), np.percentile(s, 2.5), np.percentile(s, 97.5), int((d > 0).sum()), int((d < 0).sum())
+
+
+def report3(items, res, arms, ids, X, Qe, cost, detailed=False):
+    fs = final_scores(items, res, arms)
+    first = S.exp0(items, ids, X, Qe, [None])[None][0]
+    mean = lambda name, j: float(np.mean([v[j] for v in fs[name].values()]))  # noqa: E731
+    line = f"   [checkpoint: {len(items)} queries, ${cost:.2f} new] nDCG@10 LUAR {first:.3f}"
+    line += "".join(f" | {name} {mean(name, 0):.3f}" for name in arms)
+    d, lo, hi, w, l = paired(fs["robust"], fs["loop"])
+    print(line + f" | robust - loop {d:+.3f} [{lo:+.3f}, {hi:+.3f}], better on {w}, worse on {l}", flush=True)
+    if not detailed:
+        return
+    print(f"\n   {'budget 50':34s} nDCG@10   found   R@100")
+    for name, (m, _) in arms.items():
+        print(f"   {name + ' (' + m + ')':34s} {mean(name, 0):.3f}    {mean(name, 2):.3f}   {mean(name, 1):.3f}")
+    print()
+    for a_, b_ in PAIRS3:
+        d, lo, hi, w, l = paired(fs[a_], fs[b_])
+        print(f"   {a_} - {b_}: {d:+.3f} [{lo:+.3f}, {hi:+.3f}] (paired bootstrap, 10k), better on {w}, worse on {l}")
+    for name in arms:
+        c = confusion(judgments(items, res, name))
+        print(f"   verifier on the {name}'s judgments: misses {c['miss']:.1%} of gold, false alarms {c['false_alarm']:.1%}, "
+              f"precision {c['precision']:.1%}")
+
+
+def robust(a):
+    """Run 3: cascade, frozen loop and robust Rocchio on the real queries, in run 2's fixed order.
+
+    Verdicts already cached by run 2 (its first 144 queries) are reused, so those queries cost only the docs the
+    robust arm adds. Stops when the cap on new spend is reached; resumes from its checkpoints."""
+    if TASK != REAL or not a.final:
+        raise SystemExit(f"the real queries are test-only: OBLIQ_TASK={REAL} python qac_live.py robust --final")
+    if not PLAN3.exists() or "config: " not in PLAN3.read_text():
+        raise SystemExit(f"record the run-3 plan in {PLAN3.relative_to(ROOT)} before running")
+    plan = json.loads(re.search(r"^config: (.*)$", PLAN3.read_text(), re.M).group(1))
+    arms = arms3()
+    assert plan["robust"] == F.CANDIDATE_B, "feedback.CANDIDATE_B differs from the recorded plan"
+    ids, X, Qe, order, text, qtext = data_real()
+    style = load_embeddings("style", REAL)
+    warm(arms, X, Qe, style)
+    seed = RUNS / "qac_live_final.jsonl"
+    verifier = Verifier(RUNS / RUN3_CACHE, a.max_usd, a.backend, seed_paths=[seed] if seed.exists() else [])
+    qpath = RUNS / RUN3_QUERIES
+    done = {r["qid"]: r for r in read_jsonl(qpath)} if qpath.exists() else {}
+    res = lambda: {q: r["arms"] for q, r in done.items()}  # noqa: E731
+    print(f"== Run 3, real Writing-Style queries ({len(order)}): arms {json.dumps(arms)}; backend {a.backend}; "
+          f"{verifier.seeded} verdicts reused from run 2; {len(done)} queries already done; cap ${a.max_usd:.2f} new, "
+          f"${verifier.cost:.2f} spent so far", flush=True)
+    stop = "report only (--report-only)" if a.report_only else None
+    while not stop:
+        todo = [it for it in order if it["qid"] not in done]
+        if not todo:
+            break
+        recent = [done[it["qid"]]["cost"] for it in order if it["qid"] in done][-16:]
+        est = max(np.mean(recent) if recent else 0.0, 0.05)
+        if len(done) >= 144:  # past run 2's prefix nothing is cached: all three arms pay
+            est = max(est, 0.15)
+        k = min(a.workers, len(todo))
+        while k and verifier.cost + k * est * 1.3 > a.max_usd:
+            k -= 1
+        if not k:
+            stop = f"budget: ${verifier.cost:.2f} of the ${a.max_usd:.2f} cap spent; next query costs about ${est:.3f}"
+            break
+        failed = {}
+        with ThreadPoolExecutor(k) as ex:
+            fut = {ex.submit(process, it, arms, ids, X, Qe, verifier, qtext[it["qi"]], text, style): it for it in todo[:k]}
+            for f in as_completed(fut):
+                it = fut[f]
+                try:
+                    r = f.result()
+                except Exception as e:
+                    failed[it["qid"]] = repr(e)
+                    continue
+                rec = {"qid": it["qid"], "arms": r, "cost": verifier.qc.get(it["qid"], 0.0)}
+                with open(qpath, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                done[it["qid"]] = rec
+        report3([it for it in order if it["qid"] in done], res(), arms, ids, X, Qe, verifier.cost)
+        if failed:
+            stop = f"{len(failed)} queries failed (cached verdicts are kept; rerun resumes): {dict(list(failed.items())[:2])}"
+    fin = [it for it in order if it["qid"] in done]
+    print(f"\n== Stopped: {stop}" if stop else "\n== All queries done")
+    if fin:
+        assert [it["qid"] for it in fin] == [it["qid"] for it in order[: len(fin)]], "completed set is not a prefix"
+        report3(fin, res(), arms, ids, X, Qe, verifier.cost, detailed=True)
+        print(f"   LUAR alone: {S.exp0(order, ids, X, Qe, [None])[None][0]:.3f} on all {len(order)}, "
+              f"{S.exp0(fin, ids, X, Qe, [None])[None][0]:.3f} on these {len(fin)}")
+        print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls, "
+              f"${sum(done[it['qid']]['cost'] for it in fin) / len(fin):.4f}/query")
+
+
+# ---------------------------------------------------------------- run 4: LUAR-CRUD in place of LUAR-MUD
+
+PLAN4 = ROOT / "results" / "run4_luarcrud_FROZEN.md"
+RUN4_CACHE, RUN4_QUERIES = "qac_live_run4.jsonl", "qac_live_run4_queries.jsonl"
+
+
+def arms4():
+    return {"cascade": CASCADE, "robust": ("robust", F.CANDIDATE_B)}
+
+
+def sim_verifier(gold, miss=0.12, fa=0.05, seeds=None):
+    """For the cost estimate (no API): cached live verdicts where they exist, else gold-based draws; each new call
+    priced from its rebuilt prompt at run 3's measured Prime rate (authbench.estimate)."""
+    import random
+    from pathlib import Path
+
+    from verifier import PROMPT as P_, Verifier as V_
+
+    class SimVerifier(V_):
+        def call(self, qid, query, new, text_):
+            c = sorted(new)
+            random.Random(qid + "|" + ",".join(c)).shuffle(c)
+            prompt = P_.format(k=len(c), query=query, cands="\n\n".join(f"[{j + 1}] {text_[d]}" for j, d in enumerate(c)))
+            cost = (0.3127 * len(prompt) + 331) * 2e-6 + 14.5 * len(c) * 10e-6
+            ys = [int(random.Random(f"{qid}|{d}").random() >= miss) if d in gold[qid]
+                  else int(random.Random(f"{qid}|{d}").random() < fa) for d in new]
+            with self.lock:
+                self.cost += cost
+                self.calls += 1
+                self.qc[qid] = self.qc.get(qid, 0.0) + cost
+                self.v.update({(qid, d): y for d, y in zip(new, ys)})
+
+    if seeds is None:
+        seeds = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE]
+    return SimVerifier(Path("/dev/null/none"), float("inf"), "sim", seed_paths=[s for s in seeds if s.exists()])
+
+
+def report4(items, res, arms, ids, X, Qe, cost, detailed=False):
+    """LUAR-CRUD arms, and paired against run 3's LUAR-MUD arms on the same queries (same verdict cache)."""
+    fs = final_scores(items, res, arms)
+    r3 = {r["qid"]: r["arms"] for r in read_jsonl(RUNS / RUN3_QUERIES)}
+    mud = final_scores(items, r3, ("cascade", "robust"))
+    first = S.exp0(items, ids, X, Qe, [None])[None][0]
+    _, Xm, Qm, *_ = data_real(rep="luar")
+    first_m = S.exp0(items, ids, Xm, Qm, [None])[None][0]
+    mean = lambda f, name, j: float(np.mean([v[j] for v in f[name].values()]))  # noqa: E731
+    d, lo, hi, w, l = paired(fs["robust"], mud["robust"])
+    print(f"   [checkpoint: {len(items)} queries, ${cost:.2f} new] nDCG@10 CRUD alone {first:.3f} | cascade "
+          f"{mean(fs, 'cascade', 0):.3f} | robust {mean(fs, 'robust', 0):.3f} | robust CRUD - MUD {d:+.3f} "
+          f"[{lo:+.3f}, {hi:+.3f}]", flush=True)
+    if not detailed:
+        return
+    print(f"\n   {'budget 50, nDCG@10 / gold found / R@100':44s} {'LUAR-CRUD':>22s} {'LUAR-MUD (run 3)':>22s}")
+    print(f"   {'embedding alone':44s} {first:>22.3f} {first_m:>22.3f}")
+    for name in arms:
+        c = " / ".join(f"{mean(fs, name, j):.3f}" for j in (0, 2, 1))
+        m = " / ".join(f"{mean(mud, name, j):.3f}" for j in (0, 2, 1))
+        print(f"   {name:44s} {c:>22s} {m:>22s}")
+    print()
+    for name in arms:
+        d, lo, hi, w, l = paired(fs[name], mud[name])
+        print(f"   {name}: CRUD - MUD {d:+.3f} [{lo:+.3f}, {hi:+.3f}] (paired bootstrap, 10k), better on {w}, worse on {l}")
+    for f, lab in ((fs, "CRUD"), (mud, "MUD")):
+        d, lo, hi, w, l = paired(f["robust"], f["cascade"])
+        print(f"   {lab}: robust - cascade {d:+.3f} [{lo:+.3f}, {hi:+.3f}], better on {w}, worse on {l}")
+    for name in arms:
+        c = confusion(judgments(items, res, name))
+        print(f"   verifier on CRUD {name}'s judgments: misses {c['miss']:.1%}, false alarms {c['false_alarm']:.1%}, "
+              f"precision {c['precision']:.1%}")
+
+
+def crud(a):
+    """Run 4: cascade and robust Rocchio with LUAR-CRUD as the representation, all real queries in run 2's order.
+    Verdicts cached by runs 2 and 3 are reused (same model and prompt), so only documents they never judged cost."""
+    if TASK != REAL or not a.final:
+        raise SystemExit(f"the real queries are test-only: OBLIQ_TASK={REAL} python qac_live.py crud --final")
+    arms = arms4()
+    ids, X, Qe, order, text, qtext = data_real(rep="luar_crud")
+    style = load_embeddings("style", REAL)
+    warm(arms, X, Qe, style)
+    if a.estimate:
+        gold = {it["qid"]: {ids[g] for g in it["gold"]} for it in order}
+        v = sim_verifier(gold)
+        for it in order:
+            process(it, arms, ids, X, Qe, v, qtext[it["qi"]], text, style)
+        print(f"== Run 4 cost estimate (no API): {v.seeded} cached verdicts available; {v.calls} new calls, "
+              f"${v.cost:.2f} for {len(order)} queries (${v.cost / len(order):.4f}/query); uncached verdicts simulated "
+              f"(miss 12%, false alarm 5%)")
+        return
+    if not PLAN4.exists() or "config: " not in PLAN4.read_text():
+        raise SystemExit(f"record the run-4 plan in {PLAN4.relative_to(ROOT)} before running")
+    plan = json.loads(re.search(r"^config: (.*)$", PLAN4.read_text(), re.M).group(1))
+    assert plan["robust"] == F.CANDIDATE_B and plan["rep"] == "luar_crud" and plan["backend"] == a.backend
+    seeds = [s for s in (RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE) if s.exists()]
+    verifier = Verifier(RUNS / RUN4_CACHE, a.max_usd, a.backend, seed_paths=seeds)
+    qpath = RUNS / RUN4_QUERIES
+    done = {r["qid"]: r for r in read_jsonl(qpath)} if qpath.exists() else {}
+    res = lambda: {q: r["arms"] for q, r in done.items()}  # noqa: E731
+    print(f"== Run 4, LUAR-CRUD, real Writing-Style queries ({len(order)}): arms {json.dumps(arms)}; backend "
+          f"{a.backend}; {verifier.seeded} verdicts reused from runs 2-3; {len(done)} queries already done; cap "
+          f"${a.max_usd:.2f} new, ${verifier.cost:.2f} spent so far", flush=True)
+    stop = "report only (--report-only)" if a.report_only else None
+    while not stop:
+        todo = [it for it in order if it["qid"] not in done]
+        if not todo:
+            break
+        recent = [done[it["qid"]]["cost"] for it in order if it["qid"] in done][-16:]
+        est = max(np.mean(recent) if recent else 0.0, 0.05)
+        k = min(a.workers, len(todo))
+        while k and verifier.cost + k * est * 1.3 > a.max_usd:
+            k -= 1
+        if not k:
+            stop = f"budget: ${verifier.cost:.2f} of the ${a.max_usd:.2f} cap spent; next query costs about ${est:.3f}"
+            break
+        failed = {}
+        with ThreadPoolExecutor(k) as ex:
+            fut = {ex.submit(process, it, arms, ids, X, Qe, verifier, qtext[it["qi"]], text, style): it for it in todo[:k]}
+            for f in as_completed(fut):
+                it = fut[f]
+                try:
+                    r = f.result()
+                except Exception as e:
+                    failed[it["qid"]] = repr(e)
+                    continue
+                rec = {"qid": it["qid"], "arms": r, "cost": verifier.qc.get(it["qid"], 0.0)}
+                with open(qpath, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                done[it["qid"]] = rec
+        if len(done) % 64 < k:
+            report4([it for it in order if it["qid"] in done], res(), arms, ids, X, Qe, verifier.cost)
+        if failed:
+            stop = f"{len(failed)} queries failed (cached verdicts are kept; rerun resumes): {dict(list(failed.items())[:2])}"
+    fin = [it for it in order if it["qid"] in done]
+    print(f"\n== Stopped: {stop}" if stop else "\n== All queries done")
+    if fin:
+        assert [it["qid"] for it in fin] == [it["qid"] for it in order[: len(fin)]], "completed set is not a prefix"
+        report4(fin, res(), arms, ids, X, Qe, verifier.cost, detailed=True)
+        print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls, "
+              f"${sum(done[it['qid']]['cost'] for it in fin) / len(fin):.4f}/query (cached verdicts free)")
+
+
+# ---------------------------------------------------------------- run 5: robust Rocchio per embedding (no cascade)
+
+PLAN5 = ROOT / "results" / "run5_embeddings_FROZEN.md"
+REPS5 = ("styledistance", "style", "qwen3")
+
+
+def run5_paths(rep):
+    return RUNS / f"qac_live_run5_{rep}.jsonl", RUNS / f"qac_live_run5_{rep}_queries.jsonl"
+
+
+def run5_seeds(rep):
+    """Every earlier live cache on the real queries (same model, prompt and text cut), plus the other run-5 reps'."""
+    s = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE, RUNS / RUN4_CACHE]
+    s += [run5_paths(r)[0] for r in REPS5 if r != rep]
+    return [p for p in s if p.exists()]
+
+
+def report5(items, res, rep, ids, X, Qe, cost):
+    fs = final_scores(items, res, {"robust": None})["robust"]
+    first = S.exp0(items, ids, X, Qe, [None])[None]
+    nd = np.array([fs[it["qid"]][0] for it in items])
+    s = np.random.default_rng(S.SEED).choice(nd, size=(10000, len(nd))).mean(1)
+    c = confusion(judgments(items, res, "robust"))
+    print(f"   [{rep}: {len(items)} queries, ${cost:.2f} new] embedding alone nDCG@10 {first[0]:.3f} | robust nDCG@10 "
+          f"{nd.mean():.3f} [{np.percentile(s, 2.5):.3f}, {np.percentile(s, 97.5):.3f}] (per-query bootstrap) | found "
+          f"{np.mean([fs[it['qid']][2] for it in items]):.3f} | R@100 {np.mean([fs[it['qid']][1] for it in items]):.3f} | "
+          f"verifier misses {c['miss']:.1%}, false alarms {c['false_alarm']:.1%}, precision {c['precision']:.1%}",
+          flush=True)
+
+
+def embed5(a):
+    """Run 5: robust Rocchio (feedback.CANDIDATE_B, unchanged, Style-Embedding fused at 0.05) with a different
+    first-stage embedding, all real queries in run 2's order. Robust arm only. Cached verdicts are reused."""
+    if TASK != REAL or not a.final:
+        raise SystemExit(f"the real queries are test-only: OBLIQ_TASK={REAL} python qac_live.py embed5 --rep R --final")
+    rep = a.rep
+    assert rep in REPS5, rep
+    arms = {"robust": ("robust", F.CANDIDATE_B)}
+    ids, X, Qe, order, text, qtext = data_real(rep=rep)
+    style = load_embeddings("style", REAL)
+    warm(arms, X, Qe, style)
+    if a.estimate:
+        gold = {it["qid"]: {ids[g] for g in it["gold"]} for it in order}
+        v = sim_verifier(gold, seeds=run5_seeds(rep))
+        for it in order:
+            process(it, arms, ids, X, Qe, v, qtext[it["qi"]], text, style)
+        print(f"== Run 5 cost estimate, {rep} (no API): {v.seeded} cached verdicts available; {v.calls} new calls, "
+              f"${v.cost:.2f} for {len(order)} queries (${v.cost / len(order):.4f}/query)")
+        return
+    if not PLAN5.exists() or "config: " not in PLAN5.read_text():
+        raise SystemExit(f"record the run-5 plan in {PLAN5.relative_to(ROOT)} before running")
+    plan = json.loads(re.search(r"^config: (.*)$", PLAN5.read_text(), re.M).group(1))
+    assert plan["robust"] == F.CANDIDATE_B and plan["backend"] == a.backend and rep in plan["caps_usd"]
+    assert a.max_usd <= plan["caps_usd"][rep], f"--max-usd above the approved cap for {rep}"
+    cache, qpath = run5_paths(rep)
+    verifier = Verifier(cache, a.max_usd, a.backend, seed_paths=run5_seeds(rep))
+    done = {r["qid"]: r for r in read_jsonl(qpath)} if qpath.exists() else {}
+    res = lambda: {q: r["arms"] for q, r in done.items()}  # noqa: E731
+    print(f"== Run 5, {rep}, real Writing-Style queries ({len(order)}): robust only; backend {a.backend}; "
+          f"{verifier.seeded} cached verdicts reused; {len(done)} queries already done; cap ${a.max_usd:.2f} new, "
+          f"${verifier.cost:.2f} spent so far", flush=True)
+    stop = "report only (--report-only)" if a.report_only else None
+    while not stop:
+        todo = [it for it in order if it["qid"] not in done]
+        if not todo:
+            break
+        recent = [done[it["qid"]]["cost"] for it in order if it["qid"] in done][-16:]
+        est = max(np.mean(recent) if recent else 0.0, 0.05)
+        k = min(a.workers, len(todo))
+        while k and verifier.cost + k * est * 1.3 > a.max_usd:
+            k -= 1
+        if not k:
+            stop = f"budget: ${verifier.cost:.2f} of the ${a.max_usd:.2f} cap spent; next query costs about ${est:.3f}"
+            break
+        failed = {}
+        with ThreadPoolExecutor(k) as ex:
+            fut = {ex.submit(process, it, arms, ids, X, Qe, verifier, qtext[it["qi"]], text, style): it for it in todo[:k]}
+            for f in as_completed(fut):
+                it = fut[f]
+                try:
+                    r = f.result()
+                except Exception as e:
+                    failed[it["qid"]] = repr(e)
+                    continue
+                rec = {"qid": it["qid"], "arms": r, "cost": verifier.qc.get(it["qid"], 0.0)}
+                with open(qpath, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                done[it["qid"]] = rec
+        if len(done) % 64 < k:
+            report5([it for it in order if it["qid"] in done], res(), rep, ids, X, Qe, verifier.cost)
+        if failed:
+            stop = f"{len(failed)} queries failed (cached verdicts are kept; rerun resumes): {dict(list(failed.items())[:2])}"
+    fin = [it for it in order if it["qid"] in done]
+    print(f"\n== Stopped: {stop}" if stop else "\n== All queries done")
+    if fin:
+        assert [it["qid"] for it in fin] == [it["qid"] for it in order[: len(fin)]], "completed set is not a prefix"
+        for it in fin:
+            asked = res()[it["qid"]]["robust"]["asked"]
+            assert len(asked) == len(set(asked)) == BUDGET and not set(asked) & {ids[b] for b in it["ban"]}
+        report5(fin, res(), rep, ids, X, Qe, verifier.cost)
+        print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls (cached verdicts free)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["pilot", "select", "run", "final"])
+    ap.add_argument("cmd", choices=["pilot", "select", "run", "final", "robust", "crud", "embed5"])
+    ap.add_argument("--rep", default="styledistance", help="embed5: first-stage embedding")
+    ap.add_argument("--estimate", action="store_true", help="crud: cost estimate with simulated verdicts, no API")
     ap.add_argument("--final", action="store_true", help="required for the real (test-only) queries")
     ap.add_argument("--n", type=int, default=20, help="pilot: number of tune queries")
     ap.add_argument("--workers", type=int, default=8, help="queries judged in parallel")
@@ -344,6 +723,8 @@ if __name__ == "__main__":
                     help="API for the verifier; record a switch in the FROZEN file before a real run")
     ap.add_argument("--report-only", action="store_true", help="final: rescore the checkpoints without calling the API")
     a = ap.parse_args()
-    if a.cmd != "final" and TASK != SYNTH:
+    if TASK not in (SYNTH, REAL):
+        raise SystemExit(f"{TASK}: qac_live.py commands are Writing-Style only (authbench.py reuses its arms)")
+    if a.cmd not in ("final", "robust", "crud", "embed5") and TASK != SYNTH:
         raise SystemExit(f"{a.cmd} runs on the synthetic set only (OBLIQ_TASK={SYNTH})")
-    {"pilot": pilot, "select": select, "run": run, "final": final}[a.cmd](a)
+    {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust, "crud": crud, "embed5": embed5}[a.cmd](a)

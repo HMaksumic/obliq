@@ -255,5 +255,29 @@ class Regression(unittest.TestCase):
             self.assertEqual(json.loads(json.dumps(res)), saved["eval"][m], m)
 
 
+    @unittest.skipUnless(have("data/writing_synth2/corpus.jsonl", "runs/writing_synth2/luar_doc_emb.npy",
+                              "runs/writing_synth2/style_doc_emb.npy", "results/rocchio_lab_noise.json"),
+                         "style embeddings or the fitted noise model missing")
+    def test_robust_rocchio_matches_lab(self):
+        """feedback.RobustRocchio (the live arm) makes the same choices as rocchio_lab.py's candidate B."""
+        import zlib
+        import feedback as F
+        import rocchio_lab as LB
+        D = LB.Data()
+        ids, X, Qe, tune, ev = S.setup("luar")
+        Xs, Qs = common.load_embeddings("style")
+        hp = F.CANDIDATE_B
+        cfg = dict(LB.FROZEN, **{k: (tuple(v) if k == "schedule" else v) for k, v in hp.items()})
+        noise = LB.Noise(D, "confusion", 0)
+        lab = LB.evaluate(D, cfg, "eval", "confusion", (0,))[:, 0]
+        for it_lab, it, want in zip(D.sets["eval"], ev, lab):
+            r = F.RobustRocchio(hp, it, X, Qe, Xs, Qs)
+            for t in range(len(r.schedule)):
+                docs = r.pick(t)
+                r.observe(docs, noise.verdicts(zlib.crc32(it["qid"].encode()), it_lab, docs).tolist())
+            got = LB.metrics(np.array(r.ranking(list(range(len(ids))))), it_lab["gold"])[0]
+            self.assertAlmostEqual(got, want, places=12, msg=it["qid"])
+
+
 if __name__ == "__main__":
     unittest.main()

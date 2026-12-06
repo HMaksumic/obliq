@@ -1,0 +1,9 @@
+   checks passed: all 200 queries done; each arm judged 50 unique docs; the cascade judged exactly LUAR's top 50; every verdict is the cached one and no doc was judged twice (15721 verdicts, 1284 calls, backends ['prime'])
+   without mix_133883 (199 queries):
+   LUAR       ndcg@10 0.179  recall@100 0.477  success@5 0.201  ndcg@5 0.159  mrr 0.161
+   cascade    ndcg@10 0.258  recall@100 0.447  success@5 0.296  ndcg@5 0.250  mrr 0.243
+   robust     ndcg@10 0.287  recall@100 0.513  success@5 0.327  ndcg@5 0.269  mrr 0.265
+   robust - LUAR: S@5 +0.126 [+0.070, +0.181], nDCG@10 +0.109 [+0.067, +0.151]
+   robust - cascade: S@5 +0.030 [-0.010, +0.070], nDCG@10 +0.029 [-0.004, +0.062]
+   cascade: mean verified yes per query 5.36; rank 1 is a wrongly accepted doc on 77% of queries
+   robust: mean verified yes per query 10.44; rank 1 is a wrongly accepted doc on 80% of queries

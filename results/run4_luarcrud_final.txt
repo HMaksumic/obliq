@@ -1,0 +1,25 @@
+== Run 4, LUAR-CRUD, real Writing-Style queries (512): arms {"cascade": ["cascade", {"alpha": null}], "robust": ["robust", {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}]}; backend prime; 48092 verdicts reused from runs 2-3; 0 queries already done; cap $60.00 new, $0.00 spent so far
+   [checkpoint: 64 queries, $5.72 new] nDCG@10 CRUD alone 0.179 | cascade 0.387 | robust 0.586 | robust CRUD - MUD -0.101 [-0.159, -0.050]
+   [checkpoint: 128 queries, $11.42 new] nDCG@10 CRUD alone 0.180 | cascade 0.366 | robust 0.561 | robust CRUD - MUD -0.101 [-0.140, -0.064]
+   [checkpoint: 192 queries, $17.17 new] nDCG@10 CRUD alone 0.172 | cascade 0.346 | robust 0.553 | robust CRUD - MUD -0.082 [-0.114, -0.051]
+   [checkpoint: 256 queries, $23.04 new] nDCG@10 CRUD alone 0.166 | cascade 0.342 | robust 0.548 | robust CRUD - MUD -0.067 [-0.096, -0.040]
+   [checkpoint: 320 queries, $29.07 new] nDCG@10 CRUD alone 0.171 | cascade 0.344 | robust 0.543 | robust CRUD - MUD -0.064 [-0.088, -0.040]
+   [checkpoint: 384 queries, $34.62 new] nDCG@10 CRUD alone 0.181 | cascade 0.351 | robust 0.559 | robust CRUD - MUD -0.056 [-0.077, -0.035]
+   [checkpoint: 448 queries, $40.42 new] nDCG@10 CRUD alone 0.180 | cascade 0.348 | robust 0.557 | robust CRUD - MUD -0.056 [-0.077, -0.037]
+   [checkpoint: 512 queries, $46.25 new] nDCG@10 CRUD alone 0.184 | cascade 0.347 | robust 0.555 | robust CRUD - MUD -0.054 [-0.073, -0.037]
+
+== All queries done
+   [checkpoint: 512 queries, $46.25 new] nDCG@10 CRUD alone 0.184 | cascade 0.347 | robust 0.555 | robust CRUD - MUD -0.054 [-0.073, -0.037]
+
+   budget 50, nDCG@10 / gold found / R@100                   LUAR-CRUD       LUAR-MUD (run 3)
+   embedding alone                                               0.184                  0.207
+   cascade                                       0.347 / 0.269 / 0.359  0.382 / 0.298 / 0.388
+   robust                                        0.555 / 0.534 / 0.616  0.609 / 0.596 / 0.678
+
+   cascade: CRUD - MUD -0.035 [-0.053, -0.018] (paired bootstrap, 10k), better on 159, worse on 232
+   robust: CRUD - MUD -0.054 [-0.073, -0.037] (paired bootstrap, 10k), better on 141, worse on 289
+   CRUD: robust - cascade +0.208 [+0.187, +0.229], better on 380, worse on 59
+   MUD: robust - cascade +0.227 [+0.207, +0.247], better on 403, worse on 43
+   verifier on CRUD cascade's judgments: misses 9.4%, false alarms 4.1%, precision 51.9%
+   verifier on CRUD robust's judgments: misses 11.3%, false alarms 8.1%, precision 54.6%
+   cost: $46.25 new for 3191 calls, $0.0903/query (cached verdicts free)

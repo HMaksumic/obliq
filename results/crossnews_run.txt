@@ -1,0 +1,66 @@
+== CrossNews run: 399 queries, arms {"cascade": ["cascade", {"alpha": null}], "robust": ["robust", {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}]}; backend prime; 0 done; cap $65.00, $0.00 spent
+   8/399 queries, $1.00
+   16/399 queries, $2.06
+   24/399 queries, $3.04
+   32/399 queries, $3.98
+   40/399 queries, $5.17
+   48/399 queries, $6.11
+   56/399 queries, $7.32
+   64/399 queries, $8.33
+   72/399 queries, $9.43
+   80/399 queries, $10.48
+   88/399 queries, $11.37
+   96/399 queries, $12.57
+   104/399 queries, $13.61
+   112/399 queries, $14.83
+   120/399 queries, $15.90
+   128/399 queries, $16.93
+   136/399 queries, $18.02
+   144/399 queries, $18.90
+   152/399 queries, $19.92
+   160/399 queries, $21.05
+   168/399 queries, $21.99
+   176/399 queries, $23.04
+   184/399 queries, $23.81
+   192/399 queries, $24.70
+   200/399 queries, $25.83
+   208/399 queries, $26.96
+   216/399 queries, $28.12
+   224/399 queries, $29.37
+   232/399 queries, $30.38
+   240/399 queries, $31.48
+   248/399 queries, $32.57
+   256/399 queries, $33.57
+   264/399 queries, $34.69
+   272/399 queries, $35.81
+   280/399 queries, $37.00
+   288/399 queries, $38.05
+   296/399 queries, $39.08
+   304/399 queries, $39.82
+   312/399 queries, $40.76
+   320/399 queries, $41.83
+   328/399 queries, $43.00
+   336/399 queries, $44.22
+   344/399 queries, $45.33
+   352/399 queries, $46.33
+   360/399 queries, $47.13
+   368/399 queries, $48.17
+   376/399 queries, $49.11
+   384/399 queries, $50.02
+   392/399 queries, $51.21
+   399/399 queries, $52.06
+
+== CrossNews subsample, 399 of 399 queries (one per author), budget 50; 95% CIs resample queries
+                             nDCG@10                  R@100   gold found
+   LUAR       0.185 [0.164, 0.206]   0.441 [0.413, 0.470]             
+   cascade    0.337 [0.309, 0.364]   0.442 [0.416, 0.470]        0.335
+   robust     0.384 [0.354, 0.416]   0.543 [0.514, 0.573]        0.446
+   cascade - LUAR: nDCG@10 +0.152 [+0.135, +0.169], better on 284, worse on 32
+   robust - LUAR: nDCG@10 +0.200 [+0.177, +0.223], better on 290, worse on 36
+   robust - cascade: nDCG@10 +0.048 [+0.033, +0.062], better on 196, worse on 111
+   verifier on the cascade's judgments: misses 16.5% of gold, false alarms 9.2%, precision 36.8%
+   verifier on the robust's judgments: misses 16.0% of gold, false alarms 15.2%, precision 32.5%
+   nytimes.com        n= 74  LUAR 0.195 | cascade 0.292 | robust 0.333
+   theguardian.com    n=155  LUAR 0.238 | cascade 0.429 | robust 0.495
+   timesofindia.com   n=170  LUAR 0.131 | cascade 0.272 | robust 0.306
+   cost: $52.06 for these 399 queries

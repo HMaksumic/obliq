@@ -1,0 +1,39 @@
+== AuthBench, our 200 English test queries, budget 50, simulated verdicts (no API); e5 - LUAR paired, 95% CIs resample queries (200 distinct authors). Live run, LUAR: cascade S@5 0.295 nDCG@10 0.257, robust S@5 0.325 nDCG@10 0.286
+
+   embedding alone: LUAR-MUD success@5 0.200 ndcg@10 0.178 mrr 0.160 recall@100 0.475 | e5-large success@5 0.255 ndcg@10 0.202 mrr 0.186 recall@100 0.410
+
+== verifier perfect (miss 0%, false alarm 0%)
+   cascade  LUAR-MUD  success@5 0.375  ndcg@10 0.378  mrr 0.381  recall@100 0.510
+   cascade  e5-large  success@5 0.370  ndcg@10 0.366  mrr 0.364  recall@100 0.465
+      e5 - LUAR success@5  -0.005 [-0.080, +0.070]
+      e5 - LUAR ndcg@10    -0.012 [-0.087, +0.063]
+      e5 - LUAR recall@100 -0.045 [-0.125, +0.035]
+   robust   LUAR-MUD  success@5 0.430  ndcg@10 0.431  mrr 0.433  recall@100 0.535
+   robust   e5-large  success@5 0.405  ndcg@10 0.406  mrr 0.406  recall@100 0.495
+      e5 - LUAR success@5  -0.025 [-0.095, +0.045]
+      e5 - LUAR ndcg@10    -0.025 [-0.094, +0.043]
+      e5 - LUAR recall@100 -0.040 [-0.115, +0.035]
+
+== verifier sonnet (miss 15%, false alarm 10%)
+   cascade  LUAR-MUD  success@5 0.318  ndcg@10 0.271  mrr 0.255  recall@100 0.460
+   cascade  e5-large  success@5 0.290  ndcg@10 0.269  mrr 0.256  recall@100 0.415
+      e5 - LUAR success@5  -0.028 [-0.093, +0.035]
+      e5 - LUAR ndcg@10    -0.003 [-0.058, +0.053]
+      e5 - LUAR recall@100 -0.045 [-0.120, +0.030]
+   robust   LUAR-MUD  success@5 0.355  ndcg@10 0.294  mrr 0.273  recall@100 0.497
+   robust   e5-large  success@5 0.337  ndcg@10 0.297  mrr 0.282  recall@100 0.485
+      e5 - LUAR success@5  -0.018 [-0.080, +0.045]
+      e5 - LUAR ndcg@10    +0.003 [-0.049, +0.055]
+      e5 - LUAR recall@100 -0.012 [-0.077, +0.052]
+
+== verifier sonnet-fa20 (miss 15%, false alarm 20%)
+   cascade  LUAR-MUD  success@5 0.282  ndcg@10 0.240  mrr 0.219  recall@100 0.457
+   cascade  e5-large  success@5 0.275  ndcg@10 0.246  mrr 0.234  recall@100 0.413
+      e5 - LUAR success@5  -0.007 [-0.067, +0.055]
+      e5 - LUAR ndcg@10    +0.006 [-0.048, +0.060]
+      e5 - LUAR recall@100 -0.043 [-0.118, +0.032]
+   robust   LUAR-MUD  success@5 0.313  ndcg@10 0.265  mrr 0.238  recall@100 0.488
+   robust   e5-large  success@5 0.290  ndcg@10 0.261  mrr 0.244  recall@100 0.513
+      e5 - LUAR success@5  -0.023 [-0.083, +0.037]
+      e5 - LUAR ndcg@10    -0.004 [-0.053, +0.046]
+      e5 - LUAR recall@100 +0.025 [-0.037, +0.087]

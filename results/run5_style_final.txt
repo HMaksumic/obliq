@@ -1,0 +1,13 @@
+== Run 5, style, real Writing-Style queries (512): robust only; backend prime; 90043 cached verdicts reused; 0 queries already done; cap $50.00 new, $0.00 spent so far
+   [style: 64 queries, $4.26 new] embedding alone nDCG@10 0.042 | robust nDCG@10 0.288 [0.230, 0.346] (per-query bootstrap) | found 0.206 | R@100 0.345 | verifier misses 8.7%, false alarms 4.5%, precision 42.9%
+   [style: 128 queries, $8.49 new] embedding alone nDCG@10 0.055 | robust nDCG@10 0.284 [0.241, 0.326] (per-query bootstrap) | found 0.215 | R@100 0.346 | verifier misses 12.4%, false alarms 4.6%, precision 42.7%
+   [style: 192 queries, $12.81 new] embedding alone nDCG@10 0.060 | robust nDCG@10 0.283 [0.248, 0.320] (per-query bootstrap) | found 0.225 | R@100 0.341 | verifier misses 13.1%, false alarms 4.5%, precision 43.6%
+   [style: 256 queries, $17.10 new] embedding alone nDCG@10 0.058 | robust nDCG@10 0.276 [0.245, 0.308] (per-query bootstrap) | found 0.220 | R@100 0.336 | verifier misses 13.3%, false alarms 4.5%, precision 42.7%
+   [style: 320 queries, $21.27 new] embedding alone nDCG@10 0.060 | robust nDCG@10 0.275 [0.248, 0.304] (per-query bootstrap) | found 0.219 | R@100 0.337 | verifier misses 13.6%, false alarms 4.4%, precision 42.7%
+   [style: 384 queries, $25.38 new] embedding alone nDCG@10 0.066 | robust nDCG@10 0.283 [0.258, 0.309] (per-query bootstrap) | found 0.222 | R@100 0.332 | verifier misses 12.6%, false alarms 4.4%, precision 43.5%
+   [style: 448 queries, $29.50 new] embedding alone nDCG@10 0.069 | robust nDCG@10 0.284 [0.261, 0.307] (per-query bootstrap) | found 0.225 | R@100 0.329 | verifier misses 13.6%, false alarms 4.5%, precision 43.3%
+   [style: 512 queries, $33.61 new] embedding alone nDCG@10 0.076 | robust nDCG@10 0.288 [0.266, 0.310] (per-query bootstrap) | found 0.228 | R@100 0.331 | verifier misses 14.0%, false alarms 4.6%, precision 43.0%
+
+== All queries done
+   [style: 512 queries, $33.61 new] embedding alone nDCG@10 0.076 | robust nDCG@10 0.288 [0.266, 0.310] (per-query bootstrap) | found 0.228 | R@100 0.331 | verifier misses 14.0%, false alarms 4.6%, precision 43.0%
+   cost: $33.61 new for 2554 calls (cached verdicts free)
