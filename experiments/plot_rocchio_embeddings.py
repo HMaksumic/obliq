@@ -6,12 +6,16 @@ Sources: run 3 LUAR-MUD (results/run3_robust_FROZEN.md), run 4 LUAR-CRUD (result
 StyleDistance, Style-Embedding, Qwen3 (results/run5_embeddings_FROZEN.md). "Embedding alone" is each space's raw
 cosine first stage on the same queries.
 
-    python src/plot_rocchio_embeddings.py
+    python experiments/plot_rocchio_embeddings.py
 """
+import sys
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from common import ROOT
 
 STYLE, SEMANTIC = "#257de0", "#f47230"  # categorical slots 1-2 (dataviz default palette, validated)

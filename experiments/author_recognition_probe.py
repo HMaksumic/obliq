@@ -11,19 +11,22 @@ Same model as the verifier (OpenRouter anthropic/claude-sonnet-5.5), but low rea
 remaining credit. Raw replies, which contain names, go to runs/writing/ (gitignored); the summary reports only
 aggregates.
 
-    python src/author_recognition_probe.py --authors 15 --filler 10 --max-usd 0.11
+    python experiments/author_recognition_probe.py --authors 15 --filler 10 --max-usd 0.11
 """
 import argparse
 import json
 import os
 import random
 import re
+import sys
 import time
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 import requests
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from common import gold_items, load, load_qrels, ndcg, read_jsonl, runs_dir
 
 MODEL = "anthropic/claude-sonnet-5.5"

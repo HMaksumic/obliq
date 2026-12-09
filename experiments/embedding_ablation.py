@@ -23,14 +23,17 @@ Verifier models:
 Query sets: synthetic, the 900-query selection set of rocchio_lab.py (tune split + 800 extra); real, all 512.
 CIs resample query authors (real: the 55 authors; synthetic: one author per query), 10,000 times.
 
-    OBLIQ_TASK=writing_synth2 python embedding_ablation.py
-    OBLIQ_TASK=writing python embedding_ablation.py
+    OBLIQ_TASK=writing_synth2 python experiments/embedding_ablation.py
+    OBLIQ_TASK=writing python experiments/embedding_ablation.py
 """
+import sys
 import zlib
+from pathlib import Path
 
 import numpy as np
 from scipy.special import expit
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import feedback as F
 import qac_sim as S
 from common import REAL, ROOT, TASK, is_synthetic, load, load_embeddings, load_qrels, ndcg, read_json, read_jsonl, recall, runs_dir, gold_items

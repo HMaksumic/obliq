@@ -1,6 +1,6 @@
 """Figures for results/verifier_curve.md, from runs/writing_synth2/rocchio_lab/verifier_curve.json.
 
-    python src/plot_verifier_curve.py     # writes docs/img/verifier_curve.png and docs/img/verifier_errors.png
+    python experiments/plot_verifier_curve.py     # writes docs/img/verifier_curve.png and docs/img/verifier_errors.png
 
 Eval split (100 synthetic queries). Colors: the dataviz reference palette's first three categorical slots,
 one per system, kept the same in every panel (a gap is drawn in the color of the system it is measured against).

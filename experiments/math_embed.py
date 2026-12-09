@@ -14,7 +14,7 @@ Each variant changes one thing relative to the spaces in runs/sketch_control (de
   obliq-solution  OBLIQ-IR-3B on problem + solution (privileged, as qwen-solution)
 Writes runs/math/<variant>_{doc,query}_emb.npy (rows = corpus.jsonl / queries.jsonl), L2-normalized float32.
 
-    .venv-sketch-control/bin/python src/math_embed.py qwen-solution qwen-insight ...
+    .venv-sketch-control/bin/python experiments/math_embed.py qwen-solution qwen-insight ...
 """
 import json
 import os

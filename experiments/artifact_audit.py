@@ -20,12 +20,15 @@ features and their directions come from the earlier diagnostic that filler is sh
   density      lower LUAR neighbour density first (mean raw LUAR cosine to the 10 nearest other docs)
   both         z(log length) - z(density), equal weights
 
-    OBLIQ_TASK=writing python artifact_audit.py
+    OBLIQ_TASK=writing python experiments/artifact_audit.py
 """
 import random
+import sys
+from pathlib import Path
 
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import feedback as F
 import qac_live as L
 import qac_sim as S

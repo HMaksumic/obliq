@@ -12,9 +12,12 @@ has >= 2 docs:
   mate percentile  a typical group-mate is closer to it than this share of the corpus
   within / random  mean cosine to group-mates vs to random corpus docs
 
-    .venv-qac/bin/python src/gold_clusters.py                  # the two defaults
-    .venv-qac/bin/python src/gold_clusters.py writing:qwen3    # another embedding, same layout
+    .venv-qac/bin/python experiments/gold_clusters.py                  # the two defaults
+    .venv-qac/bin/python experiments/gold_clusters.py writing:qwen3    # another embedding, same layout
 """
+import sys
+from pathlib import Path
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -22,6 +25,7 @@ import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import attribute_encoding as A
 import qac_sim as S
 from common import ROOT

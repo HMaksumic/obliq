@@ -23,18 +23,21 @@ Verifiers (the same draws in every space, so differences between spaces are pair
 CIs resample gold groups (authors / strategy groups), 10,000 times. Evaluation only: nothing is tuned and
 no API is called.
 
-    python attribute_encoding.py                  # real Math + Writing -> results/attribute_encoding.{txt,json}
-    python attribute_encoding.py writing_synth2   # synthetic selection set first -> ..._writing_synth2.{txt,json}
+    python experiments/attribute_encoding.py                  # real Math + Writing -> results/attribute_encoding.{txt,json}
+    python experiments/attribute_encoding.py writing_synth2   # synthetic selection set first -> ..._writing_synth2.{txt,json}
 """
 import json
 import pickle
+import sys
 import zlib
+from pathlib import Path
 
 import numpy as np
 from scipy.linalg import eigh
 from scipy.special import expit
 from scipy.stats import spearmanr
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import feedback as F
 import qac_sim as S
 from common import ROOT, gold_items, load, load_embeddings, load_qrels, ndcg, read_json

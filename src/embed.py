@@ -99,10 +99,31 @@ def styledistance(texts):
     return m.encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
 
 
+E5, E5_REV = "intfloat/multilingual-e5-large", "3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3"
+
+
+def e5_embed(texts, bs=64):
+    """multilingual-e5-large exactly as AuthBench's evaluator runs it (eval/runner.py defaults, eval_all_models.sh):
+    no query or document prefix, masked mean pooling, L2-normalized, max_length 512 with right truncation, fp32."""
+    from transformers import AutoModel, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(E5, revision=E5_REV)
+    model = AutoModel.from_pretrained(E5, revision=E5_REV).to(DEV).eval()
+    order = np.argsort([len(t) for t in texts])
+    out = np.zeros((len(texts), model.config.hidden_size), np.float32)
+    with torch.inference_mode():
+        for i in range(0, len(texts), bs):
+            idx = order[i:i + bs]
+            x = tok([texts[j] for j in idx], max_length=512, truncation=True, padding=True, return_tensors="pt").to(DEV)
+            h = model(**x).last_hidden_state
+            m = x["attention_mask"].unsqueeze(-1).to(h.dtype)
+            v = (h * m).sum(1) / m.sum(1).clamp_min(1e-9)
+            out[idx] = torch.nn.functional.normalize(v, dim=-1).float().cpu().numpy()
+    return out
+
+
 def e5(texts):
-    """multilingual-e5-large, a semantic control, run exactly as on AuthBench (authbench.e5_embed: no prefixes,
+    """multilingual-e5-large, a semantic control, run exactly as on AuthBench (e5_embed: no prefixes,
     masked mean pooling, 512-token cap, fp32, revision-pinned), where it retrieves authors about as well as LUAR."""
-    from authbench import e5_embed
     return e5_embed(texts)
 
 

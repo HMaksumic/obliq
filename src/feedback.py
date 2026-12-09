@@ -23,6 +23,12 @@ import qac_sim as S
 CANDIDATE_B = {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5,
                "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}
 
+# The One-shot baseline: CANDIDATE_B with the feedback switched off. Same space (LUAR + 0.05 Style-Embedding), same
+# CSLS hubness term, same five verifier calls of 10 and the same final ranking rule, but the query vector never
+# moves, so the 50 judged docs are the top 50 of the static hub-corrected score (shrink only scales beta, so it has
+# no effect). Rocchio - One-shot is then the gain from feedback alone (run 6, results/run6_oneshot_robust_FROZEN.md).
+ONESHOT_B = {**CANDIDATE_B, "beta": 0.0, "gamma": 0.0}
+
 _SPACE = {}  # (id(X), id(Xs), alpha, style_w, hub_k) -> (refs, P, query transform, hub)
 
 

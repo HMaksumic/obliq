@@ -17,10 +17,10 @@ Final ranking for every arm: verified positives, then unjudged docs, then verifi
 Simulated verifiers: perfect; "writing" = Sonnet's measured Writing-Style rates (misses 12.7%, false alarms 6%);
 "weak" (misses 25%, false alarms 15%). Draws are keyed by (seed, query), so every space and arm sees the same.
 
-    python codeclone.py data
-    python codeclone.py embed unixcoder codesage-small-v2 ...
-    python codeclone.py check unixcoder
-    python codeclone.py sim [--limit N]
+    python experiments/codeclone.py data
+    python experiments/codeclone.py embed unixcoder codesage-small-v2 ...
+    python experiments/codeclone.py check unixcoder
+    python experiments/codeclone.py sim [--limit N]
 """
 import argparse
 import json

@@ -8,6 +8,9 @@
     python src/pipeline.py loop pilot|select|run          # feedback loop, live verifier, synthetic (qac_live.py)
     python src/pipeline.py loop final --final --max-usd X # frozen real-query run, resumable
     python src/pipeline.py loop robust --final --backend prime --max-usd X  # run 3: robust Rocchio, resumable
+    python src/pipeline.py loop crud --final --backend prime --max-usd X    # run 4: robust Rocchio in LUAR-CRUD space
+    python src/pipeline.py loop embed5 --rep R --final --backend prime --max-usd X  # run 5: R = styledistance|style|qwen3
+    python src/pipeline.py loop oneshot --final --backend prime --max-usd X # run 6: One-shot baseline, resumable
     python src/pipeline.py listwise <cmd> [--real]        # frozen run 1, listwise rerank (writing_big.py)
     python src/pipeline.py test                           # unit and regression tests
 
@@ -31,6 +34,7 @@ STEPS = {  # step -> (script, default task or None when the step takes no task)
     "loop": ("qac_live.py", None),  # final runs on the real task, everything else on the synthetic set
     "listwise": ("writing_big.py", SYNTH),
 }
+REAL_RUNS = {"final", "robust", "crud", "embed5", "oneshot"}  # loop commands that score the real queries (runs 2-6)
 
 
 def run(cmd, task=None):
@@ -101,7 +105,7 @@ def main():
         return test(rest)
     script, task = STEPS[a.step]
     if a.step == "loop":
-        task = REAL if rest[:1] in (["final"], ["robust"]) or a.real else SYNTH  # qac_live.py refuses pilot/select/run on REAL
+        task = REAL if rest[:1] and rest[0] in REAL_RUNS or a.real else SYNTH  # qac_live.py refuses pilot/select/run on REAL
     elif a.real:
         task = REAL
     run([sys.executable, script, *rest], task)

@@ -15,13 +15,13 @@ Arms, frozen exactly as in run 3 (results/run3_robust_FROZEN.md): LUAR alone (ra
 Style-Embedding statistics are computed on the candidate pool). Same verifier prompt, model, effort, 3,000-
 character cut and budget of 50.
 
-    python authbench.py build                    # task folder data/authbench_en/ (no API)
-    OBLIQ_TASK=authbench_en python embed.py luar style
-    OBLIQ_TASK=authbench_en python authbench.py overlap    # Blog Authorship overlap with our tuning data
-    OBLIQ_TASK=authbench_en python authbench.py luar       # LUAR alone (no API)
-    OBLIQ_TASK=authbench_en python authbench.py estimate   # API cost, simulated verdicts (no API)
-    OBLIQ_TASK=authbench_en python authbench.py run --final --backend prime --max-usd X   # needs approval
-    OBLIQ_TASK=authbench_en python authbench.py report
+    python experiments/authbench.py build                    # task folder data/authbench_en/ (no API)
+    OBLIQ_TASK=authbench_en python src/embed.py luar style
+    OBLIQ_TASK=authbench_en python experiments/authbench.py overlap    # Blog Authorship overlap with our tuning data
+    OBLIQ_TASK=authbench_en python experiments/authbench.py luar       # LUAR alone (no API)
+    OBLIQ_TASK=authbench_en python experiments/authbench.py estimate   # API cost, simulated verdicts (no API)
+    OBLIQ_TASK=authbench_en python experiments/authbench.py run --final --backend prime --max-usd X   # needs approval
+    OBLIQ_TASK=authbench_en python experiments/authbench.py report
 """
 import argparse
 import json
@@ -30,9 +30,11 @@ import re
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from common import ROOT, TASK, data_dir, gold_items, load, load_embeddings, load_qrels, read_json, read_jsonl, runs_dir
 
 NAME = "authbench_en"
@@ -352,30 +354,6 @@ def report(a):
 
 # ---------------------------------------------------------------- free references: all English, and e5 (no API)
 
-E5, E5_REV = "intfloat/multilingual-e5-large", "3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3"
-
-
-def e5_embed(texts, bs=64):
-    """multilingual-e5-large exactly as AuthBench's evaluator runs it (eval/runner.py defaults, eval_all_models.sh):
-    no query or document prefix, masked mean pooling, L2-normalized, max_length 512 with right truncation, fp32."""
-    import torch
-    from transformers import AutoModel, AutoTokenizer
-    from embed import DEV
-    tok = AutoTokenizer.from_pretrained(E5, revision=E5_REV)
-    model = AutoModel.from_pretrained(E5, revision=E5_REV).to(DEV).eval()
-    order = np.argsort([len(t) for t in texts])
-    out = np.zeros((len(texts), model.config.hidden_size), np.float32)
-    with torch.inference_mode():
-        for i in range(0, len(texts), bs):
-            idx = order[i:i + bs]
-            x = tok([texts[j] for j in idx], max_length=512, truncation=True, padding=True, return_tensors="pt").to(DEV)
-            h = model(**x).last_hidden_state
-            m = x["attention_mask"].unsqueeze(-1).to(h.dtype)
-            v = (h * m).sum(1) / m.sum(1).clamp_min(1e-9)
-            out[idx] = torch.nn.functional.normalize(v, dim=-1).float().cpu().numpy()
-    return out
-
-
 def english_queries():
     """Every English test query with a positive in the pool, as AuthBench's evaluator keeps them."""
     rd = lambda f: [json.loads(l) for l in open(RAW / f) if l.strip()]  # noqa: E731
@@ -395,9 +373,9 @@ def english_embed(a):
     np.save(r / "luar_allen_query_emb.npy", embed.luar(texts).astype(np.float32))
     print(f"LUAR: {len(qs)} English queries embedded", flush=True)
     if not (r / "e5_doc_emb.npy").exists():
-        np.save(r / "e5_doc_emb.npy", e5_embed([c["content"] for c in C]))
+        np.save(r / "e5_doc_emb.npy", embed.e5_embed([c["content"] for c in C]))
         print(f"e5: {len(C)} candidates embedded", flush=True)
-    np.save(r / "e5_allen_query_emb.npy", e5_embed(texts))
+    np.save(r / "e5_allen_query_emb.npy", embed.e5_embed(texts))
     print(f"e5: {len(qs)} English queries embedded", flush=True)
 
 

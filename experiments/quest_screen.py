@@ -1,8 +1,8 @@
 """QUEST zero-shot screen: does a regular embedder leave headroom, and do gold docs neighbour gold (reach)?
 
-    python -I screen.py bm25            # BM25 over the full 325k corpus, all test queries; builds the pool
-    python -I screen.py embed           # Qwen3-Embedding-0.6B on the pool (MPS)
-    python -I screen.py report          # metrics on the pool, overall and per template
+    python experiments/quest_screen.py bm25            # BM25 over the full 325k corpus, all test queries; builds the pool
+    python experiments/quest_screen.py embed           # Qwen3-Embedding-0.6B on the pool (MPS)
+    python experiments/quest_screen.py report          # metrics on the pool, overall and per template
 
 Pool = 300 sampled test queries' gold + each query's BM25 top 100 over the full corpus + 5,000 random docs. Easier
 than the full corpus (dense-only hard negatives are missing), so pool scores are optimistic.
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-D, OUT = HERE / "data", HERE / "out"
-OUT.mkdir(exist_ok=True)
+ROOT = Path(__file__).resolve().parents[1]
+D, OUT = ROOT / "data" / "quest", ROOT / "runs" / "quest"  # D holds QUEST's documents.jsonl and test.jsonl
+OUT.mkdir(parents=True, exist_ok=True)
 NQ, BM_K, FILL, CAP, SEED, REACH_K = 300, 100, 5000, 512, 0, 3
 INSTRUCT = ("Instruct: Given a query asking for a set of entities, retrieve Wikipedia pages of entities that satisfy "
             "every condition in it\nQuery: ")
@@ -143,7 +143,7 @@ def report():
                    f"reach R@100 {rr.mean(0)[1]:.3f}" if len(rr) else "")
     txt = "\n".join(out)
     print(txt)
-    (OUT / "screen.txt").write_text(txt + "\n")
+    (ROOT / "results" / "quest_screen.txt").write_text(txt + "\n")
 
 
 if __name__ == "__main__":

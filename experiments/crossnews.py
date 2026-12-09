@@ -14,22 +14,25 @@ Arms, frozen exactly as in run 3 (results/run3_robust_FROZEN.md): LUAR alone (ra
 Style-Embedding statistics computed on this corpus). Same verifier prompt, model, effort, 3,000-character cut and
 budget of 50.
 
-    python crossnews.py build                     # task folder data/crossnews/ (no API)
-    OBLIQ_TASK=crossnews python embed.py luar style
-    OBLIQ_TASK=crossnews python crossnews.py luar       # LUAR alone (no API)
-    OBLIQ_TASK=crossnews python crossnews.py estimate   # API cost, simulated verdicts (no API)
-    OBLIQ_TASK=crossnews python crossnews.py run --final --backend prime --max-usd X   # needs approval
-    OBLIQ_TASK=crossnews python crossnews.py report
+    python experiments/crossnews.py build                     # task folder data/crossnews/ (no API)
+    OBLIQ_TASK=crossnews python src/embed.py luar style
+    OBLIQ_TASK=crossnews python experiments/crossnews.py luar       # LUAR alone (no API)
+    OBLIQ_TASK=crossnews python experiments/crossnews.py estimate   # API cost, simulated verdicts (no API)
+    OBLIQ_TASK=crossnews python experiments/crossnews.py run --final --backend prime --max-usd X   # needs approval
+    OBLIQ_TASK=crossnews python experiments/crossnews.py report
 """
 import argparse
 import json
 import random
 import re
+import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from common import ROOT, TASK, data_dir, gold_items, load, load_embeddings, load_qrels, read_json, read_jsonl, runs_dir
 
 NAME = "crossnews"

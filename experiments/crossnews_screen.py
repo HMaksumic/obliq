@@ -1,9 +1,11 @@
 """CrossNews as a Writing-Style-shaped authorship benchmark: 500 journalists x 10 articles (1 query + 9 gold each).
 Screens the three conditions with simulated verdicts (no API calls), reusing codeclone.py's loop.
 
-    python -I screen.py build          # sample 10 articles per author -> out/corpus.json, out/labels.npy
-    python -I screen.py embed luar qwen3
-    python -I screen.py sim
+    python experiments/crossnews_screen.py build     # sample 10 articles per author -> runs/crossnews_screen/
+    python experiments/crossnews_screen.py embed luar qwen3
+    python experiments/crossnews_screen.py sim       # -> results/crossnews_screen.txt
+
+Input: data/crossnews_raw/crossnews_gold.json, the same download crossnews.py checks.
 """
 import json
 import re
@@ -13,16 +15,17 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-OUT = HERE / "out"
-OUT.mkdir(exist_ok=True)
-REPO_SRC = Path("/Users/hm/Documents/git/obliq-retrieval/src")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "experiments"), str(ROOT / "src")]
+RAW = ROOT / "data" / "crossnews_raw" / "crossnews_gold.json"
+OUT = ROOT / "runs" / "crossnews_screen"
+OUT.mkdir(parents=True, exist_ok=True)
 PER, SEED, MIN_WORDS = 10, 0, 60
 DATELINE = re.compile(r"^\s*[A-Z][A-Z .,'/&-]{1,40}(\([^)]{0,30}\))?\s*[-–—:]+\s*")
 
 
 def build():
-    d = json.load(open(HERE / "data" / "raw_data" / "crossnews_gold.json"))
+    d = json.load(open(RAW))
     by = {}
     for x in d:
         if x["genre"] != "Article" or "By " in x["text"][:60]:
@@ -45,7 +48,6 @@ def build():
 
 
 def embed(names):
-    sys.path.insert(0, str(REPO_SRC))
     import embed as E
     texts = json.load(open(OUT / "corpus.json"))["code"]
     for n in names:
@@ -58,7 +60,6 @@ def embed(names):
 def sim():
     import os
     os.environ["CODECLONE_RUNS"] = str(OUT)
-    sys.path.insert(0, str(REPO_SRC))
     import torch
     import codeclone as C
     y = np.load(OUT / "labels.npy")
@@ -103,7 +104,7 @@ def sim():
                 for a, v, _ in row) + "  | gold found " + " / ".join(f"{a} {f.mean():.2f}" for a, _, f in row))
     txt = "\n".join(lines)
     print(txt)
-    (OUT / "sim.txt").write_text(txt + "\n")
+    (ROOT / "results" / "crossnews_screen.txt").write_text(txt + "\n")
 
 
 if __name__ == "__main__":

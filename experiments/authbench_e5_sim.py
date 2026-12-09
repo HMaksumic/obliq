@@ -2,18 +2,21 @@
 
 Our 200 English AuthBench queries (results/authbench.md), the frozen arms (cascade on the top 50 in 2 x 25; robust
 Rocchio = feedback.CANDIDATE_B with Style-Embedding fused at 0.05), budget 50, once in LUAR-MUD space and once in
-e5 space (run as on AuthBench: authbench.e5_embed). Verdicts are simulated from gold, keyed by (seed, query, doc),
+e5 space (run as on AuthBench: embed.e5_embed). Verdicts are simulated from gold, keyed by (seed, query, doc),
 so both spaces see the same draws for the same document. Verifiers: perfect; "sonnet" at Sonnet's measured
 AuthBench rates (misses 15%, false alarms 10%, as on the live cascade's candidates); "sonnet-fa20" with the 20%
 false alarms measured on the live robust arm's candidates. Calibration: the LUAR rows are compared with the live
 run (cascade S@5 0.295, robust 0.325).
 
-    OBLIQ_TASK=authbench_en .venv-qac/bin/python src/authbench_e5_sim.py
+    OBLIQ_TASK=authbench_en .venv-qac/bin/python experiments/authbench_e5_sim.py
 """
+import sys
 import zlib
+from pathlib import Path
 
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import qac_live as L
 from authbench import arms, english_queries, full_order, make_run, query_metrics, setup
 from common import ROOT, runs_dir

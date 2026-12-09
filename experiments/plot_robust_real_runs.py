@@ -8,11 +8,15 @@ Numbers, each a mean with a 95% CI that resamples authors (10,000 times):
   AuthBench      English subset, 200 queries, 200 authors (results/authbench.md)
   CrossNews      our 399 x 10 article subsample, 399 queries, one per author (results/crossnews.md)
 
-    python plot_robust_real_runs.py   # -> results/robust_real_runs.png
+    python experiments/plot_robust_real_runs.py   # -> results/robust_real_runs.png
 """
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from common import ROOT
 
 DATASETS = [  # name, x-label detail

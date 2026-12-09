@@ -14,8 +14,11 @@ Full-space numbers per space (whole pool, not the picture):
   positive percentile  the positive is closer to its query than this share of the pool (median over queries)
   cos query-positive vs query-random
 
-    OBLIQ_TASK=authbench_en .venv-qac/bin/python src/authbench_clusters.py
+    OBLIQ_TASK=authbench_en .venv-qac/bin/python experiments/authbench_clusters.py
 """
+import sys
+from pathlib import Path
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -23,6 +26,7 @@ import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 import qac_sim as S
 from authbench import english_queries, setup
 from common import ROOT, runs_dir

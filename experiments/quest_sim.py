@@ -10,8 +10,8 @@ not documents (nothing banned), gold size varies per query, metrics are QUEST's 
   nohub     robust without CSLS
 Final ranking for every arm: verified positives, then unjudged docs, then verified negatives, each by score.
 
-    python -I sim.py check     # vectorized loop vs feedback.RobustRocchio on 20 queries
-    python -I sim.py run
+    python experiments/quest_sim.py check     # vectorized loop vs feedback.RobustRocchio on 20 queries
+    python experiments/quest_sim.py run
 """
 import sys
 from pathlib import Path
@@ -19,11 +19,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "src")]  # experiments/, src/
 from quest_screen import OUT, load  # noqa: E402
 
-REPO_SRC = Path("/Users/hm/Documents/git/obliq-retrieval/src")
 BASE = {"alpha": 1.0, "beta": 2.0, "gamma": 1.0, "shrink": 0.0, "hub_k": 10, "hub_w": 0.0, "schedule": [25, 25]}
 ARMS = {
     "cascade": dict(BASE, alpha=None, beta=0.0, gamma=0.0),
@@ -121,7 +119,6 @@ def setup():
 
 
 def check(nq=20):
-    sys.path.insert(0, str(REPO_SRC))
     import feedback as F
     qs, sq, E, Q, gold = setup()
     sp = Space(E, Q)
@@ -195,7 +192,7 @@ def run():
                                                               for a in ("cascade", "loop", "robust")]))
     txt = "\n".join(out)
     print(txt)
-    (OUT / "sim.txt").write_text(txt + "\n")
+    (OUT.parents[1] / "results" / "quest_sim.txt").write_text(txt + "\n")
 
 
 if __name__ == "__main__":

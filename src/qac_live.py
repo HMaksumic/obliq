@@ -11,6 +11,8 @@ Synthetic set, in order (each step refuses to redo a later one's work):
     OBLIQ_TASK=writing_synth2 python qac_live.py select         # simulate on tune at those rates -> FROZEN file
     OBLIQ_TASK=writing_synth2 python qac_live.py run            # eval split, once: cascade vs frozen loop
 
+The One-shot baseline for new runs is ONESHOT (robust Rocchio's space without feedback, run 6), not CASCADE.
+
 Real queries (test-only), with the frozen config; checkpointed after every query, resumes where it stopped:
     OBLIQ_TASK=writing python qac_live.py final --final --max-usd 20
     OBLIQ_TASK=writing python qac_live.py final --final --report-only   # rescore the checkpoints, no API calls
@@ -34,7 +36,10 @@ FROZEN = ROOT / "results" / "qac_live_writing_FROZEN.md"
 ROUNDS = 2  # budget 50 = 2 x S.B
 BUDGET = S.B * ROUNDS
 ORDER_SEED = 0  # real queries are processed in this fixed random order, so any prefix is a random sample
-CASCADE = ("cascade", {"alpha": None})  # today's system: judge the first stage's top 50 in rank order
+ONESHOT = ("robust", F.ONESHOT_B)  # the One-shot baseline for new runs: robust Rocchio's space, no feedback
+# Legacy baseline (raw LUAR's top 50 in 2 calls of 25), kept only so runs 2-4, AuthBench and CrossNews replay as
+# recorded. It lacks robust Rocchio's centering, style fusion and hubness term, so it overstates the feedback's gain.
+CASCADE = ("cascade", {"alpha": None})
 SEED_COST = 0.13  # $/query estimate for both arms before any real query has finished
 
 
@@ -710,9 +715,156 @@ def embed5(a):
         print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls (cached verdicts free)")
 
 
+# ---------------------------------------------------------------- run 6: one-shot with robust Rocchio's fixes
+
+PLAN6 = ROOT / "results" / "run6_oneshot_robust_FROZEN.md"
+RUN6_CACHE, RUN6_QUERIES = "qac_live_run6.jsonl", "qac_live_run6_queries.jsonl"
+ONESHOT_B = F.ONESHOT_B
+
+
+def run6_seeds():
+    """Every earlier live cache on the real queries (same model, prompt and text cut)."""
+    s = [RUNS / "qac_live_final.jsonl", RUNS / RUN3_CACHE, RUNS / RUN4_CACHE] + [run5_paths(r)[0] for r in REPS5]
+    return [p for p in s if p.exists()]
+
+
+def author_index(items):
+    """Query -> author index (connected components of each query's gold and banned docs), for clustered CIs."""
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for it in items:
+        docs = sorted(it["gold"]) + it["ban"].tolist()
+        for d in docs[1:]:
+            parent[find(docs[0])] = find(d)
+    roots = [find(int(it["ban"][0])) for it in items]
+    uniq = sorted(set(roots))
+    return np.array([uniq.index(r) for r in roots]), len(uniq)
+
+
+def cl_mean(v, aidx, na, n=10000):
+    """Mean of per-query values with a 95% CI resampling authors."""
+    v = np.asarray(v, float)
+    s, c = np.bincount(aidx, v, na), np.bincount(aidx, None, na)
+    b = np.random.default_rng(S.SEED).integers(0, na, (n, na))
+    m = s[b].sum(1) / c[b].sum(1)
+    return v.mean(), np.percentile(m, 2.5), np.percentile(m, 97.5)
+
+
+def report6(items, res, ids, X, Qe, cost, detailed=False):
+    """One-shot (robust space) against run 3's cascade, frozen loop and robust Rocchio on the same queries."""
+    one = final_scores(items, res, ("oneshot",))["oneshot"]
+    r3 = final_scores(items, {r["qid"]: r["arms"] for r in read_jsonl(RUNS / RUN3_QUERIES)}, ("cascade", "loop", "robust"))
+    fs = {"oneshot": one, **r3}
+    q = [it["qid"] for it in items]
+    aidx, na = author_index(items)
+    m = lambda name, j: cl_mean([fs[name][k][j] for k in q], aidx, na)  # noqa: E731
+    d = cl_mean([fs["robust"][k][0] - one[k][0] for k in q], aidx, na)
+    print(f"   [checkpoint: {len(items)} queries, ${cost:.2f} new] nDCG@10 one-shot (robust space) {m('oneshot', 0)[0]:.3f} | "
+          f"cascade {m('cascade', 0)[0]:.3f} | robust {m('robust', 0)[0]:.3f} | robust - one-shot {d[0]:+.3f} "
+          f"[{d[1]:+.3f}, {d[2]:+.3f}] (authors)", flush=True)
+    if not detailed:
+        return
+    first = S.exp0(items, ids, X, Qe, [None])[None][0]
+    fmt = lambda t: f"{t[0]:.3f} [{t[1]:.3f}, {t[2]:.3f}]"  # noqa: E731
+    print(f"\n   budget 50, {len(items)} queries, 95% CIs over {na} authors   {'nDCG@10':>22s} {'gold found':>22s} {'R@100':>22s}")
+    print(f"   {'LUAR alone':44s} {first:>22.3f}")
+    for name, lab in (("cascade", "one-shot, LUAR top 50 (run 3 cascade)"), ("oneshot", "one-shot, robust space (run 6)"),
+                      ("loop", "plain Rocchio, 25+25 (run 3 loop)"), ("robust", "robust Rocchio (run 3)")):
+        print(f"   {lab:44s} {fmt(m(name, 0)):>22s} {fmt(m(name, 2)):>22s} {fmt(m(name, 1)):>22s}")
+    print()
+    for a_, b_ in (("robust", "oneshot"), ("oneshot", "cascade"), ("robust", "cascade"), ("loop", "oneshot")):
+        dv = [fs[a_][k][0] - fs[b_][k][0] for k in q]
+        c = cl_mean(dv, aidx, na)
+        _, lo, hi, w, l = paired(fs[a_], fs[b_])
+        print(f"   {a_} - {b_}: {c[0]:+.3f}, authors [{c[1]:+.3f}, {c[2]:+.3f}], queries [{lo:+.3f}, {hi:+.3f}]; "
+              f"better on {w}, worse on {l}")
+    c = confusion(judgments(items, res, "oneshot"))
+    print(f"   verifier on the one-shot's judgments: misses {c['miss']:.1%} of gold, false alarms {c['false_alarm']:.1%}, "
+          f"precision {c['precision']:.1%}")
+
+
+def oneshot(a):
+    """Run 6: one-shot (no feedback) with robust Rocchio's representation, hubness correction and batching, all real
+    queries in run 2's order; paired against run 3. Cached verdicts are reused, so only unjudged docs cost."""
+    if TASK != REAL or not a.final:
+        raise SystemExit(f"the real queries are test-only: OBLIQ_TASK={REAL} python qac_live.py oneshot --final")
+    arms = {"oneshot": ONESHOT}
+    ids, X, Qe, order, text, qtext = data_real()
+    style = load_embeddings("style", REAL)
+    warm(arms, X, Qe, style)
+    if a.estimate:
+        gold = {it["qid"]: {ids[g] for g in it["gold"]} for it in order}
+        v = sim_verifier(gold, seeds=run6_seeds())
+        for it in order:
+            process(it, arms, ids, X, Qe, v, qtext[it["qi"]], text, style)
+        print(f"== Run 6 cost estimate (no API): {v.seeded} cached verdicts available; {v.calls} new calls, "
+              f"${v.cost:.2f} for {len(order)} queries (${v.cost / len(order):.4f}/query)")
+        return
+    if not PLAN6.exists() or "config: " not in PLAN6.read_text():
+        raise SystemExit(f"record the run-6 plan in {PLAN6.relative_to(ROOT)} before running")
+    plan = json.loads(re.search(r"^config: (.*)$", PLAN6.read_text(), re.M).group(1))
+    assert plan["oneshot"] == ONESHOT_B and plan["backend"] == a.backend and a.max_usd <= plan["cap_usd"]
+    verifier = Verifier(RUNS / RUN6_CACHE, a.max_usd, a.backend, seed_paths=run6_seeds())
+    qpath = RUNS / RUN6_QUERIES
+    done = {r["qid"]: r for r in read_jsonl(qpath)} if qpath.exists() else {}
+    res = lambda: {q: r["arms"] for q, r in done.items()}  # noqa: E731
+    print(f"== Run 6, one-shot in robust Rocchio's space, real Writing-Style queries ({len(order)}): arms "
+          f"{json.dumps(arms)}; backend {a.backend}; {verifier.seeded} cached verdicts reused; {len(done)} queries "
+          f"already done; cap ${a.max_usd:.2f} new, ${verifier.cost:.2f} spent so far", flush=True)
+    stop = "report only (--report-only)" if a.report_only else None
+    while not stop:
+        todo = [it for it in order if it["qid"] not in done]
+        if not todo:
+            break
+        recent = [done[it["qid"]]["cost"] for it in order if it["qid"] in done][-16:]
+        est = max(np.mean(recent) if recent else 0.0, 0.05)
+        k = min(a.workers, len(todo))
+        while k and verifier.cost + k * est * 1.3 > a.max_usd:
+            k -= 1
+        if not k:
+            stop = f"budget: ${verifier.cost:.2f} of the ${a.max_usd:.2f} cap spent; next query costs about ${est:.3f}"
+            break
+        failed = {}
+        with ThreadPoolExecutor(k) as ex:
+            fut = {ex.submit(process, it, arms, ids, X, Qe, verifier, qtext[it["qi"]], text, style): it for it in todo[:k]}
+            for f in as_completed(fut):
+                it = fut[f]
+                try:
+                    r = f.result()
+                except Exception as e:
+                    failed[it["qid"]] = repr(e)
+                    continue
+                rec = {"qid": it["qid"], "arms": r, "cost": verifier.qc.get(it["qid"], 0.0)}
+                with open(qpath, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                done[it["qid"]] = rec
+        if len(done) % 64 < k:
+            report6([it for it in order if it["qid"] in done], res(), ids, X, Qe, verifier.cost)
+        if failed:
+            stop = f"{len(failed)} queries failed (cached verdicts are kept; rerun resumes): {dict(list(failed.items())[:2])}"
+    fin = [it for it in order if it["qid"] in done]
+    print(f"\n== Stopped: {stop}" if stop else "\n== All queries done")
+    if fin:
+        assert [it["qid"] for it in fin] == [it["qid"] for it in order[: len(fin)]], "completed set is not a prefix"
+        r3 = {r["qid"]: r["arms"] for r in read_jsonl(RUNS / RUN3_QUERIES)}
+        for it in fin:
+            asked = res()[it["qid"]]["oneshot"]["asked"]
+            assert len(asked) == len(set(asked)) == BUDGET and not set(asked) & {ids[b] for b in it["ban"]}
+            # before any feedback robust Rocchio ranks by the same static score: its first 10 picks must match
+            assert asked[:10] == r3[it["qid"]]["robust"]["asked"][:10], it["qid"]
+        report6(fin, res(), ids, X, Qe, verifier.cost, detailed=True)
+        print(f"   cost: ${verifier.cost:.2f} new for {verifier.calls} calls (cached verdicts free)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["pilot", "select", "run", "final", "robust", "crud", "embed5"])
+    ap.add_argument("cmd", choices=["pilot", "select", "run", "final", "robust", "crud", "embed5", "oneshot"])
     ap.add_argument("--rep", default="styledistance", help="embed5: first-stage embedding")
     ap.add_argument("--estimate", action="store_true", help="crud: cost estimate with simulated verdicts, no API")
     ap.add_argument("--final", action="store_true", help="required for the real (test-only) queries")
@@ -725,6 +877,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if TASK not in (SYNTH, REAL):
         raise SystemExit(f"{TASK}: qac_live.py commands are Writing-Style only (authbench.py reuses its arms)")
-    if a.cmd not in ("final", "robust", "crud", "embed5") and TASK != SYNTH:
+    if a.cmd not in ("final", "robust", "crud", "embed5", "oneshot") and TASK != SYNTH:
         raise SystemExit(f"{a.cmd} runs on the synthetic set only (OBLIQ_TASK={SYNTH})")
-    {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust, "crud": crud, "embed5": embed5}[a.cmd](a)
+    {"pilot": pilot, "select": select, "run": run, "final": final, "robust": robust, "crud": crud, "embed5": embed5,
+     "oneshot": oneshot}[a.cmd](a)
