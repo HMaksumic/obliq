@@ -1,0 +1,26 @@
+== Run 6, one-shot in robust Rocchio's space, real Writing-Style queries (512): arms {"oneshot": ["robust", {"alpha": 1.0, "beta": 0.0, "gamma": 0.0, "shrink": 4.0, "hub_k": 10, "hub_w": 0.5, "style_w": 0.05, "schedule": [10, 10, 10, 10, 10]}]}; backend prime; 125487 cached verdicts reused; 0 queries already done; cap $10.00 new, $0.00 spent so far
+   [checkpoint: 64 queries, $0.83 new] nDCG@10 one-shot (robust space) 0.587 | cascade 0.417 | robust 0.687 | robust - one-shot +0.101 [+0.069, +0.132] (authors)
+   [checkpoint: 128 queries, $1.73 new] nDCG@10 one-shot (robust space) 0.577 | cascade 0.419 | robust 0.662 | robust - one-shot +0.085 [+0.055, +0.114] (authors)
+   [checkpoint: 192 queries, $2.63 new] nDCG@10 one-shot (robust space) 0.548 | cascade 0.392 | robust 0.635 | robust - one-shot +0.087 [+0.062, +0.113] (authors)
+   [checkpoint: 256 queries, $3.50 new] nDCG@10 one-shot (robust space) 0.530 | cascade 0.378 | robust 0.616 | robust - one-shot +0.085 [+0.061, +0.111] (authors)
+   [checkpoint: 320 queries, $4.47 new] nDCG@10 one-shot (robust space) 0.524 | cascade 0.374 | robust 0.607 | robust - one-shot +0.083 [+0.060, +0.107] (authors)
+   [checkpoint: 384 queries, $5.34 new] nDCG@10 one-shot (robust space) 0.531 | cascade 0.381 | robust 0.615 | robust - one-shot +0.084 [+0.061, +0.106] (authors)
+   [checkpoint: 448 queries, $6.25 new] nDCG@10 one-shot (robust space) 0.529 | cascade 0.375 | robust 0.613 | robust - one-shot +0.084 [+0.062, +0.107] (authors)
+   [checkpoint: 512 queries, $7.07 new] nDCG@10 one-shot (robust space) 0.529 | cascade 0.382 | robust 0.609 | robust - one-shot +0.080 [+0.059, +0.101] (authors)
+
+== All queries done
+   [checkpoint: 512 queries, $7.07 new] nDCG@10 one-shot (robust space) 0.529 | cascade 0.382 | robust 0.609 | robust - one-shot +0.080 [+0.059, +0.101] (authors)
+
+   budget 50, 512 queries, 95% CIs over 55 authors                  nDCG@10             gold found                  R@100
+   LUAR alone                                                    0.207
+   one-shot, LUAR top 50 (run 3 cascade)          0.382 [0.342, 0.422]   0.298 [0.262, 0.336]   0.388 [0.352, 0.427]
+   one-shot, robust space (run 6)                 0.529 [0.486, 0.571]   0.477 [0.433, 0.524]   0.577 [0.538, 0.618]
+   plain Rocchio, 25+25 (run 3 loop)              0.562 [0.504, 0.617]   0.516 [0.461, 0.569]   0.617 [0.569, 0.665]
+   robust Rocchio (run 3)                         0.609 [0.552, 0.663]   0.596 [0.538, 0.653]   0.678 [0.632, 0.724]
+
+   robust - oneshot: +0.080, authors [+0.059, +0.101], queries [+0.066, +0.094]; better on 312, worse on 93
+   oneshot - cascade: +0.147, authors [+0.127, +0.168], queries [+0.133, +0.162]; better on 366, worse on 42
+   robust - cascade: +0.227, authors [+0.195, +0.259], queries [+0.207, +0.247]; better on 403, worse on 43
+   loop - oneshot: +0.032, authors [+0.008, +0.055], queries [+0.018, +0.046]; better on 256, worse on 154
+   verifier on the one-shot's judgments: misses 11.4% of gold, false alarms 5.8%, precision 58.1%
+   cost: $7.07 new for 1166 calls (cached verdicts free)
